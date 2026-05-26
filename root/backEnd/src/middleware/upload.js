@@ -73,7 +73,7 @@ const uploadIncidentPhoto = multer({
 const uploadDocument = multer({
     storage: storage,
     limits: {
-        fileSize: 10 * 1024 * 1024, // 10MB
+        fileSize: 5 * 1024 * 1024, // 5MB limit
         files: 1
     },
     fileFilter: documentFilter

@@ -9,6 +9,25 @@ const StudentTrips = () => {
 
   useEffect(() => {
     fetchTrips()
+
+    // Real-time location updates via SSE
+    const url = api.defaults.baseURL + '/trips/live-updates';
+    const eventSource = new EventSource(url);
+    
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'location_update') {
+          setTrips(prevTrips => prevTrips.map(trip => 
+            trip.trip_id === data.trip_id ? { ...trip, current_location: data.current_location } : trip
+          ));
+        }
+      } catch (err) {
+        console.error('SSE parsing error', err);
+      }
+    };
+
+    return () => eventSource.close();
   }, [search])
 
   const fetchTrips = async () => {
@@ -93,6 +112,7 @@ const StudentTrips = () => {
               <p><strong>⏰ Time:</strong> {trip.trip_time}</p>
               <p><strong>👨‍✈️ Driver:</strong> {trip.driver_name || 'TBA'}</p>
               <p><strong>🚍 Vehicle:</strong> {trip.registration_number || 'TBA'}</p>
+              <p><strong>📍 Location:</strong> {trip.current_location ? <span className="badge badge-info">{trip.current_location}</span> : '—'}</p>
               <p><strong>📊 Status:</strong> <span className={`badge ${getStatusClass(trip.status)}`}>{trip.status}</span></p>
               
               {trip.status === 'completed' && (

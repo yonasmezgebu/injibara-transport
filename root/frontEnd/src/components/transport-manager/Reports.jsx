@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import api from '../../services/api'
+import { reportService } from '../../services/reportService'
 
 const Reports = () => {
   const [dateRange, setDateRange] = useState({
@@ -19,41 +19,37 @@ const Reports = () => {
 
   const generateOperationalReport = async () => {
     if (!dateRange.start_date || !dateRange.end_date) {
-      alert('Please select both start and end dates')
-      return
+      alert('Please select both start and end dates');
+      return;
     }
-    
-    setLoading(true)
+    setLoading(true);
     try {
-      const response = await api.get('/reports/operational', { 
-        params: { start_date: dateRange.start_date, end_date: dateRange.end_date }
-      })
-      setOperationalReport(response.data)
+      const response = await reportService.getOperationalReport(dateRange.start_date, dateRange.end_date);
+      setOperationalReport(response.data);
     } catch (error) {
-      alert('Failed to generate operational report')
+      console.error(error);
+      alert('Failed to generate operational report');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   const generateFinancialReport = async () => {
     if (!dateRange.start_date || !dateRange.end_date) {
-      alert('Please select both start and end dates')
-      return
+      alert('Please select both start and end dates');
+      return;
     }
-    
-    setLoading(true)
+    setLoading(true);
     try {
-      const response = await api.get('/reports/financial', { 
-        params: { start_date: dateRange.start_date, end_date: dateRange.end_date }
-      })
-      setFinancialReport(response.data)
+      const response = await reportService.getFinancialReport(dateRange.start_date, dateRange.end_date);
+      setFinancialReport(response.data);
     } catch (error) {
-      alert('Failed to generate financial report')
+      console.error(error);
+      alert('Failed to generate financial report');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }
+  };
 
   return (
     <div>

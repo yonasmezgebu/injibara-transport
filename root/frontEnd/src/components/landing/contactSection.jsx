@@ -97,6 +97,8 @@ const ContactSection = () => {
     message: ''
   });
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const [focusedField, setFocusedField] = useState(null);
   const [isVisible, setIsVisible] = useState(false);
   const sectionRef = useRef(null);
@@ -118,11 +120,28 @@ const ContactSection = () => {
     return () => observer.disconnect();
   }, []);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => setSubmitted(false), 3000);
-    setFormData({ name: '', email: '', message: '' });
+    setLoading(true);
+    setError('');
+    try {
+      const res = await fetch('http://localhost:5000/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to send message');
+      }
+      setSubmitted(true);
+      setFormData({ name: '', email: '', message: '' });
+      setTimeout(() => setSubmitted(false), 4000);
+    } catch (err) {
+      setError(err.message || 'Network error. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleChange = (e) => {
@@ -252,6 +271,12 @@ const ContactSection = () => {
                   </div>
                 </div>
               )}
+
+              {error && (
+                <div className={styles.successMessage} style={{ background: 'rgba(239,68,68,0.08)', borderColor: 'rgba(239,68,68,0.3)', color: '#ef4444' }}>
+                  <strong>Error:</strong> {error}
+                </div>
+              )}
               
               <div className={styles.formGroup}>
                 <label className={`${styles.formLabel} ${focusedField === 'name' ? styles.labelFocused : ''}`}>
@@ -268,7 +293,7 @@ const ContactSection = () => {
                     onFocus={() => setFocusedField('name')}
                     onBlur={() => setFocusedField(null)}
                     className={styles.formInput}
-                    placeholder="John Doe"
+                    placeholder="yonas mezgebu"
                   />
                   <div className={styles.inputBorder}></div>
                 </div>
@@ -289,7 +314,7 @@ const ContactSection = () => {
                     onFocus={() => setFocusedField('email')}
                     onBlur={() => setFocusedField(null)}
                     className={styles.formInput}
-                    placeholder="john@example.com"
+                    placeholder="yonas@example.com"
                   />
                   <div className={styles.inputBorder}></div>
                 </div>
@@ -316,9 +341,9 @@ const ContactSection = () => {
                 </div>
               </div>
               
-              <button type="submit" className={styles.submitButton}>
-                <span>Send Message</span>
-                <Icons.ArrowForward />
+              <button type="submit" className={styles.submitButton} disabled={loading}>
+                <span>{loading ? 'Sending...' : 'Send Message'}</span>
+                {!loading && <Icons.ArrowForward />}
               </button>
 
               <div className={styles.formFooter}>
@@ -331,14 +356,47 @@ const ContactSection = () => {
 
         {/* Map Section */}
         <div className={styles.mapSection}>
-          <div className={styles.mapPlaceholder}>
-            <div className={styles.mapOverlay}>
-              <div className={styles.mapPin}>
-                <Icons.LocationPin />
-                <div className={styles.pinPulse}></div>
+          <div style={{
+            borderRadius: '1.5rem',
+            overflow: 'hidden',
+            boxShadow: '0 20px 50px rgba(0,0,0,0.12)',
+            border: '1px solid rgba(79,70,229,0.15)',
+            position: 'relative',
+          }}>
+            {/* Label overlay */}
+            <div style={{
+              position: 'absolute',
+              top: 16, left: 16,
+              background: 'rgba(255,255,255,0.95)',
+              backdropFilter: 'blur(8px)',
+              borderRadius: '10px',
+              padding: '8px 14px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+              zIndex: 10,
+              pointerEvents: 'none',
+            }}>
+              <span style={{ color: '#ef4444', fontSize: '1.1rem' }}>📍</span>
+              <div>
+                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', lineHeight: 1.2 }}>
+                  Injibara University
+                </div>
+                <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Injibara, Awi Zone, Ethiopia</div>
               </div>
-              <p className={styles.mapText}>Injibara University Campus</p>
             </div>
+
+            <iframe
+              title="Injibara University Location"
+              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15727.854!2d36.8289!3d10.8464!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x1644b5e5e3a7b0db%3A0x2a2f36f8a9c2c0e5!2sInjibara%2C%20Ethiopia!5e0!3m2!1sen!2sus!4v1699999999999!5m2!1sen!2sus"
+              width="100%"
+              height="380"
+              style={{ border: 0, display: 'block' }}
+              allowFullScreen=""
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+            />
           </div>
         </div>
       </div>

@@ -116,5 +116,62 @@ const getVehicleFuelLogs = async (req, res) => {
         res.status(500).json({ error: 'Failed to fetch fuel logs' });
     }
 };
+const uploadVehicleDocument = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ error: 'No document file provided' });
+        }
 
-module.exports = { getAllVehicles, getVehicleById, createVehicle, updateVehicle, deleteVehicle, getVehicleMaintenance, getVehicleFuelLogs };
+        const { vehicle_id, document_type, expiry_date } = req.body;
+        
+        if (!vehicle_id || !document_type || !expiry_date) {
+            return res.status(400).json({ error: 'Missing required fields' });
+        }
+
+        const file_path = `/uploads/documents/${req.file.filename}`;
+        
+        const [result] = await pool.query(`
+            INSERT INTO vehicle_documents (vehicle_id, document_type, file_path, original_filename, expiry_date, uploaded_by)
+            VALUES (?, ?, ?, ?, ?, ?)
+        `, [vehicle_id, document_type, file_path, req.file.originalname, expiry_date, req.user.user_id]);
+
+        await pool.query(`
+            INSERT INTO audit_logs (user_id, action, entity_type, entity_id, new_value, ip_address)
+            VALUES (?, 'UPLOAD_DOCUMENT', 'vehicle_document', ?, ?, ?)
+        `, [req.user.user_id, result.insertId, JSON.stringify({ document_type, expiry_date }), req.ip]);
+
+        res.status(201).json({ message: 'Document uploaded successfully', document_id: result.insertId });
+    } catch (error) {
+        console.error('Document upload error:', error);
+        res.status(500).json({ error: 'Failed to upload document' });
+    }
+};
+
+const getVehicleDocuments = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const [documents] = await pool.query(`
+            SELECT d.*, u.full_name as uploaded_by_name 
+            FROM vehicle_documents d
+            LEFT JOIN users u ON d.uploaded_by = u.user_id
+            WHERE d.vehicle_id = ?
+            ORDER BY d.created_at DESC
+        `, [id]);
+        
+        res.json(documents);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch vehicle documents' });
+    }
+};
+
+module.exports = { 
+    getAllVehicles, 
+    getVehicleById, 
+    createVehicle, 
+    updateVehicle, 
+    deleteVehicle, 
+    getVehicleMaintenance, 
+    getVehicleFuelLogs,
+    uploadVehicleDocument,
+    getVehicleDocuments
+};

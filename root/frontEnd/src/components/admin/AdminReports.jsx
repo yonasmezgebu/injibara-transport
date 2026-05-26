@@ -244,7 +244,9 @@ const AdminReports = () => {
             </div>
             <div className={styles.statCard} style={{ background: '#e0e7ff' }}>
               <h4>🔧 Total Maintenance Cost</h4>
-              <p style={{ fontSize: '1.5rem', color: '#3730a3' }}>ETB {financialReport.maintenance?.total_maintenance_cost?.toLocaleString() || 0}</p>
+              <p style={{ fontSize: '1.5rem', color: '#3730a3' }}>
+                ETB {(financialReport.maintenance?.reduce((sum, item) => sum + Number(item.total_maintenance_cost || 0), 0) || 0).toLocaleString()}
+              </p>
             </div>
             <div className={styles.statCard} style={{ background: '#dcfce7' }}>
               <h4>💰 Grand Total</h4>
@@ -282,10 +284,10 @@ const AdminReports = () => {
                     <td>{driver.trips_completed || 0}</td>
                     <td>
                       <span style={{ color: '#f59e0b', fontSize: '1.2rem', letterSpacing: '2px' }}>
-                        {'★'.repeat(Math.round(driver.avg_rating || 0))}
-                        <span style={{ color: '#e2e8f0' }}>{'★'.repeat(5 - Math.round(driver.avg_rating || 0))}</span>
+                        {'★'.repeat(Math.round(Number(driver.avg_rating || 0)))}
+                        <span style={{ color: '#e2e8f0' }}>{'★'.repeat(5 - Math.round(Number(driver.avg_rating || 0)))}</span>
                       </span>
-                      <span style={{ marginLeft: '0.5rem', color: '#64748b', fontSize: '0.9rem' }}>({driver.avg_rating?.toFixed(1) || 0})</span>
+                      <span style={{ marginLeft: '0.5rem', color: '#64748b', fontSize: '0.9rem' }}>({Number(driver.avg_rating || 0).toFixed(1)})</span>
                     </td>
                     <td>{driver.total_hours || 0} hrs</td>
                     <td>

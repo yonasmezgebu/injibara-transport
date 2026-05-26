@@ -3,185 +3,132 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
-// SMS Gateway configuration
-// This is a placeholder - implement with actual SMS provider API
-const SMS_CONFIG = {
-    provider: process.env.SMS_PROVIDER || 'ethio_telecom',
-    apiKey: process.env.SMS_API_KEY,
-    apiSecret: process.env.SMS_API_SECRET,
-    senderId: process.env.SMS_SENDER_ID || 'InjibaraUni',
-    baseUrl: process.env.SMS_BASE_URL || 'https://api.ethiotelecom.et/sms'
+// ─── Afromessage Configuration ────────────────────────────────────────────────
+const AFROMESSAGE_CONFIG = {
+    apiKey: process.env.AFROMESSAGE_API_KEY,
+    senderName: process.env.AFROMESSAGE_SENDER_NAME || 'InjibaraTransport',
+    baseUrl: 'https://api.afromessage.com/api/send'
 };
 
-// Queue for retry mechanism
-const smsQueue = [];
-let isProcessingQueue = false;
-
-// Send SMS with retry logic
-const sendSMS = async (phoneNumber, message, retryCount = 0) => {
-    // Validate phone number (Ethiopian format)
-    let formattedNumber = formatPhoneNumber(phoneNumber);
-    if (!formattedNumber) {
-        console.error('Invalid phone number:', phoneNumber);
-        return { success: false, error: 'Invalid phone number' };
-    }
-
-    try {
-        // Build request payload based on provider
-        let payload;
-        let headers;
-
-        switch (SMS_CONFIG.provider) {
-            case 'ethio_telecom':
-                payload = {
-                    to: formattedNumber,
-                    from: SMS_CONFIG.senderId,
-                    text: message,
-                    type: 'text'
-                };
-                headers = {
-                    'Authorization': `Bearer ${SMS_CONFIG.apiKey}`,
-                    'Content-Type': 'application/json'
-                };
-                break;
-            case 'safaricom':
-                payload = {
-                    destination: formattedNumber,
-                    source: SMS_CONFIG.senderId,
-                    message: message
-                };
-                headers = {
-                    'apiKey': SMS_CONFIG.apiKey,
-                    'apiSecret': SMS_CONFIG.apiSecret,
-                    'Content-Type': 'application/json'
-                };
-                break;
-            default:
-                // Mock SMS for development
-                console.log(`[MOCK SMS] To: ${formattedNumber}, Message: ${message}`);
-                return { success: true, messageId: `mock_${Date.now()}` };
-        }
-
-        // Send SMS
-        const response = await axios.post(`${SMS_CONFIG.baseUrl}/send`, payload, { headers, timeout: 10000 });
-        
-        if (response.status === 200 || response.status === 201) {
-            console.log(`SMS sent to ${formattedNumber}: ${message.substring(0, 50)}...`);
-            return { success: true, messageId: response.data?.messageId || `sms_${Date.now()}` };
-        } else {
-            throw new Error(`SMS API returned ${response.status}`);
-        }
-    } catch (error) {
-        console.error(`SMS sending failed (attempt ${retryCount + 1}):`, error.message);
-        
-        // Retry logic (max 3 retries)
-        if (retryCount < 3) {
-            const delay = Math.pow(2, retryCount) * 1000; // Exponential backoff
-            await new Promise(resolve => setTimeout(resolve, delay));
-            return sendSMS(phoneNumber, message, retryCount + 1);
-        }
-        
-        // Add to queue for later retry
-        addToQueue(phoneNumber, message);
-        
-        return { success: false, error: error.message };
-    }
-};
-
-// Format Ethiopian phone number
+// ─── Format Ethiopian Phone Number ────────────────────────────────────────────
 const formatPhoneNumber = (phone) => {
     if (!phone) return null;
-    
-    // Remove any non-digit characters
+
     let cleaned = phone.toString().replace(/\D/g, '');
-    
-    // Ethiopian phone numbers: 9 digits starting with 09, or 12 digits starting with 251
+
+    // Handle various Ethiopian formats → always return 251XXXXXXXXX
     if (cleaned.length === 9 && cleaned.startsWith('9')) {
         return `251${cleaned}`;
     } else if (cleaned.length === 10 && cleaned.startsWith('09')) {
         return `251${cleaned.substring(1)}`;
     } else if (cleaned.length === 12 && cleaned.startsWith('251')) {
         return cleaned;
+    } else if (cleaned.length === 13 && cleaned.startsWith('0251')) {
+        return cleaned.substring(1);
     }
-    
+
     return null;
 };
 
-// Add failed SMS to queue
-const addToQueue = (phoneNumber, message) => {
-    smsQueue.push({
-        phoneNumber,
-        message,
-        createdAt: new Date(),
-        attempts: 0
-    });
-    
-    // Process queue if not already processing
-    if (!isProcessingQueue) {
-        processQueue();
+// ─── Core Send SMS via Afromessage ────────────────────────────────────────────
+const sendSMS = async (phoneNumber, message, retryCount = 0) => {
+    const formattedNumber = formatPhoneNumber(phoneNumber);
+    if (!formattedNumber) {
+        console.warn(`[SMS] Invalid phone number skipped: ${phoneNumber}`);
+        return { success: false, error: 'Invalid phone number' };
     }
-};
 
-// Process SMS queue
-const processQueue = async () => {
-    if (isProcessingQueue || smsQueue.length === 0) return;
-    
-    isProcessingQueue = true;
-    
-    while (smsQueue.length > 0) {
-        const item = smsQueue.shift();
-        item.attempts++;
-        
-        const result = await sendSMS(item.phoneNumber, item.message, 0);
-        
-        if (!result.success && item.attempts < 5) {
-            // Re-add to queue with delay
-            smsQueue.push(item);
-            await new Promise(resolve => setTimeout(resolve, 30000)); // Wait 30 seconds
+    if (!AFROMESSAGE_CONFIG.apiKey) {
+        console.warn(`[SMS MOCK] To: ${formattedNumber} | Msg: ${message.substring(0, 60)}...`);
+        return { success: true, messageId: `mock_${Date.now()}` };
+    }
+
+    try {
+        const response = await axios.get(AFROMESSAGE_CONFIG.baseUrl, {
+            params: {
+                from: AFROMESSAGE_CONFIG.senderName,
+                sender: AFROMESSAGE_CONFIG.senderName,
+                to: formattedNumber,
+                message: message,
+                callback: ''
+            },
+            headers: {
+                'Authorization': `Bearer ${AFROMESSAGE_CONFIG.apiKey}`,
+                'Content-Type': 'application/json'
+            },
+            timeout: 15000
+        });
+
+        const data = response.data;
+        if (data && (data.acknowledge === 'success' || response.status === 200)) {
+            console.log(`✅ [SMS] Sent to ${formattedNumber}: ${message.substring(0, 50)}...`);
+            return { success: true, messageId: data.message?.id || `sms_${Date.now()}` };
+        } else {
+            throw new Error(`Afromessage responded: ${JSON.stringify(data)}`);
         }
+    } catch (error) {
+        console.error(`❌ [SMS] Failed (attempt ${retryCount + 1}) to ${formattedNumber}: ${error.message}`);
+
+        if (retryCount < 2) {
+            const delay = Math.pow(2, retryCount) * 1500;
+            await new Promise(resolve => setTimeout(resolve, delay));
+            return sendSMS(phoneNumber, message, retryCount + 1);
+        }
+
+        return { success: false, error: error.message };
     }
-    
-    isProcessingQueue = false;
 };
 
-// Send bulk SMS
+// ─── Bulk SMS (parallel with rate-limit delay) ────────────────────────────────
 const sendBulkSMS = async (phoneNumbers, message) => {
     const results = [];
     for (const phone of phoneNumbers) {
         const result = await sendSMS(phone, message);
         results.push({ phone, ...result });
-        // Delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 500));
+        await new Promise(resolve => setTimeout(resolve, 300)); // gentle rate limiting
     }
     return results;
 };
 
-// Send trip alert SMS
+// ─── Pre-built Message Templates ──────────────────────────────────────────────
+
 const sendTripAlert = async (phoneNumber, tripDetails) => {
-    const message = `URGENT: Trip ${tripDetails.route} at ${tripDetails.time} on ${tripDetails.date} has been ${tripDetails.status}. - Transport Office`;
+    const message = `[Injibara Transport] TRIP ALERT: ${tripDetails.route} | Date: ${tripDetails.date} ${tripDetails.time} | Status: ${tripDetails.status.toUpperCase()}. Check system for details.`;
     return await sendSMS(phoneNumber, message);
 };
 
-// Send driver schedule SMS
+const sendDriverAssignmentSMS = async (phoneNumber, driverName, tripDetails) => {
+    const message = `[Injibara Transport] Dear ${driverName}, you have been ASSIGNED a trip:\nRoute: ${tripDetails.route}\nDate: ${tripDetails.date} at ${tripDetails.time}\nVehicle: ${tripDetails.vehicle}\nPlease confirm in the system.`;
+    return await sendSMS(phoneNumber, message);
+};
+
+const sendStaffTripNoticeSMS = async (phoneNumber, tripDetails, eventType) => {
+    const message = `[Injibara Transport] NEW TRIP ${eventType.toUpperCase()}: ${tripDetails.route} on ${tripDetails.date} at ${tripDetails.time}. Driver: ${tripDetails.driver || 'TBA'}. Vehicle: ${tripDetails.vehicle || 'TBA'}.`;
+    return await sendSMS(phoneNumber, message);
+};
+
+const sendTripCancellationSMS = async (phoneNumber, tripDetails, reason) => {
+    const message = `[Injibara Transport] TRIP CANCELLED: ${tripDetails.route} on ${tripDetails.date} at ${tripDetails.time}. Reason: ${reason}`;
+    return await sendSMS(phoneNumber, message);
+};
+
 const sendDriverScheduleSMS = async (phoneNumber, tripDetails) => {
-    const message = `Trip Assignment: ${tripDetails.route} on ${tripDetails.date} at ${tripDetails.time}. Vehicle: ${tripDetails.vehicle}. - Transport Office`;
+    const message = `[Injibara Transport] Schedule Update: ${tripDetails.route} on ${tripDetails.date} at ${tripDetails.time}. Vehicle: ${tripDetails.vehicle}. - Transport Office`;
     return await sendSMS(phoneNumber, message);
 };
 
-// Send maintenance alert SMS
 const sendMaintenanceAlert = async (phoneNumber, vehicleDetails) => {
-    const message = `MAINTENANCE ALERT: Vehicle ${vehicleDetails.registration} needs service by ${vehicleDetails.dueDate}. - Fleet Office`;
+    const message = `[Injibara Transport] MAINTENANCE ALERT: Vehicle ${vehicleDetails.registration} needs service by ${vehicleDetails.dueDate}. - Fleet Office`;
     return await sendSMS(phoneNumber, message);
 };
 
-// Test SMS configuration
 const testSMSConfig = async (testPhoneNumber) => {
-    const testMessage = `Test SMS from Injibara Transport System at ${new Date().toISOString()}`;
+    const testMessage = `[Injibara Transport] Test SMS sent at ${new Date().toLocaleString()}`;
     const result = await sendSMS(testPhoneNumber, testMessage);
     if (result.success) {
-        console.log('✅ SMS configuration is valid');
+        console.log('✅ SMS configuration is working (Afromessage)');
     } else {
-        console.error('❌ SMS configuration failed:', result.error);
+        console.error('❌ SMS test failed:', result.error);
     }
     return result;
 };
@@ -190,6 +137,9 @@ module.exports = {
     sendSMS,
     sendBulkSMS,
     sendTripAlert,
+    sendDriverAssignmentSMS,
+    sendStaffTripNoticeSMS,
+    sendTripCancellationSMS,
     sendDriverScheduleSMS,
     sendMaintenanceAlert,
     formatPhoneNumber,

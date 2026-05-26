@@ -11,23 +11,42 @@ const FeedbackForm = () => {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [trip, setTrip] = useState(null)
+  const [completedTrips, setCompletedTrips] = useState([])
+  const [selectedTripId, setSelectedTripId] = useState(tripId || '')
   const [rating, setRating] = useState(0)
   const [hoverRating, setHoverRating] = useState(0)
   const [comment, setComment] = useState('')
 
   useEffect(() => {
-    if (tripId) {
-      fetchTripDetails()
+    if (selectedTripId) {
+      fetchTripDetails(selectedTripId)
+    } else {
+      fetchCompletedTrips()
     }
-  }, [tripId])
+  }, [selectedTripId])
 
-  const fetchTripDetails = async () => {
+  const fetchCompletedTrips = async () => {
     try {
-      const response = await api.get(`/trips/${tripId}`)
+      // Fetch all completed trips for this user to select from
+      const response = await api.get('/trips?status=completed')
+      // Ensure data is an array before filtering
+      const data = Array.isArray(response.data) ? response.data : []
+      // Only keep trips that haven't been rated yet
+      const unratedTrips = data.filter(t => !t.rating)
+      setCompletedTrips(unratedTrips)
+    } catch (err) {
+      console.error('Failed to fetch completed trips:', err)
+    }
+  }
+
+  const fetchTripDetails = async (id) => {
+    try {
+      const response = await api.get(`/trips/${id}`)
       setTrip(response.data)
-    } catch (error) {
-      console.error('Failed to fetch trip details:', error)
-      setError('Trip not found')
+    } catch (err) {
+      console.error('Failed to fetch trip details:', err)
+      const msg = err?.response?.data?.error || err?.response?.data?.message || 'Trip not found'
+      setError(typeof msg === 'string' ? msg : 'Trip not found')
     }
   }
 
@@ -44,7 +63,7 @@ const FeedbackForm = () => {
 
     try {
       await api.post('/feedback', {
-        trip_id: tripId,
+        trip_id: selectedTripId,
         rating,
         comment
       })
@@ -52,8 +71,9 @@ const FeedbackForm = () => {
       setTimeout(() => {
         navigate('/schedule')
       }, 2000)
-    } catch (error) {
-      setError(error.response?.data?.error || 'Failed to submit feedback')
+    } catch (err) {
+      const msg = err?.response?.data?.error || err?.response?.data?.message || 'Failed to submit feedback'
+      setError(typeof msg === 'string' ? msg : 'Failed to submit feedback')
     } finally {
       setLoading(false)
     }
@@ -67,6 +87,7 @@ const FeedbackForm = () => {
           key={i}
           type="button"
           className="star-btn"
+          aria-label={`Rate ${i} stars`}
           onClick={() => setRating(i)}
           onMouseEnter={() => setHoverRating(i)}
           onMouseLeave={() => setHoverRating(0)}
@@ -80,21 +101,52 @@ const FeedbackForm = () => {
           }}
         >
           ★
+          <span className="sr-only">Rate {i} stars</span>
         </button>
       )
     }
     return stars
   }
 
-  if (!tripId) {
+  if (!selectedTripId && completedTrips.length === 0) {
     return (
       <div className="card">
         <div className="alert alert-warning">
-          No trip selected for feedback. Please go to your trips and select "Rate Trip".
+          You have no unrated completed trips.
         </div>
         <button className="btn btn-primary" onClick={() => navigate('/schedule')}>
           Back to Schedule
         </button>
+      </div>
+    )
+  }
+
+  if (!selectedTripId) {
+    return (
+      <div className="card">
+        <div className="card-header">
+          <h2>Select a Trip to Rate</h2>
+        </div>
+        <div className="form-group" style={{ marginTop: '1rem' }}>
+          <label className="form-label">Completed Trips</label>
+          <select 
+            className="form-select"
+            value={selectedTripId}
+            onChange={(e) => setSelectedTripId(e.target.value)}
+          >
+            <option value="">-- Select a Trip --</option>
+            {completedTrips.map(t => (
+              <option key={t.trip_id} value={t.trip_id}>
+                {t.trip_date} - {t.route} (Driver: {t.driver_name || 'N/A'})
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="form-actions">
+          <button className="btn btn-outline" onClick={() => navigate('/schedule')}>
+            Cancel
+          </button>
+        </div>
       </div>
     )
   }
@@ -145,8 +197,9 @@ const FeedbackForm = () => {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Your Comments</label>
+          <label htmlFor="comment" className="form-label">Your Comments</label>
           <textarea
+            id="comment"
             className="form-textarea"
             rows="4"
             value={comment}

@@ -42,22 +42,42 @@ const createUser = async (req, res) => {
     try {
         const { email, full_name, phone, role_id, password } = req.body;
         
+        if (!email || !full_name || !phone || !role_id) {
+            return res.status(400).json({ error: 'All fields including phone number are required' });
+        }
+
         const [existing] = await pool.query('SELECT * FROM users WHERE email = ?', [email]);
         if (existing.length > 0) {
             return res.status(409).json({ error: 'Email already exists' });
         }
         
-        const hashedPassword = await bcrypt.hash(password || 'Default@123', 10);
+        const plainPassword = password || 'Default@123';
+        const hashedPassword = await bcrypt.hash(plainPassword, 10);
         
         const [result] = await pool.query(`
             INSERT INTO users (email, password_hash, full_name, phone, role_id, is_active)
             VALUES (?, ?, ?, ?, ?, 1)
         `, [email, hashedPassword, full_name, phone, role_id]);
         
-        await sendWelcomeEmail(email, full_name, 'User');
+        const user_id = result.insertId;
+
+        // Automatically create a pending driver profile if the user is assigned the driver role
+        const [roleResult] = await pool.query('SELECT role_name FROM roles WHERE role_id = ?', [role_id]);
+        const roleName = roleResult.length > 0 ? roleResult[0].role_name : 'User';
+
+        if (roleName === 'driver') {
+            await pool.query(`
+                INSERT INTO drivers (user_id, license_number, license_expiry, hire_date)
+                VALUES (?, ?, DATE_ADD(CURDATE(), INTERVAL 1 YEAR), CURDATE())
+            `, [user_id, `PENDING-${user_id}`]);
+        }
+
+        // Send welcome email with actual credentials
+        await sendWelcomeEmail(email, full_name, roleName, plainPassword);
         
-        res.status(201).json({ message: 'User created successfully', user_id: result.insertId });
+        res.status(201).json({ message: 'User created successfully', user_id });
     } catch (error) {
+        console.error('Create user error:', error);
         res.status(500).json({ error: 'Failed to create user' });
     }
 };
@@ -73,8 +93,21 @@ const updateUser = async (req, res) => {
             WHERE user_id = ?
         `, [full_name, phone, role_id, is_active, id]);
         
+        // Ensure a driver profile exists if the role is changed to driver
+        const [roleResult] = await pool.query('SELECT role_name FROM roles WHERE role_id = ?', [role_id]);
+        if (roleResult.length > 0 && roleResult[0].role_name === 'driver') {
+            const [driverExists] = await pool.query('SELECT driver_id FROM drivers WHERE user_id = ?', [id]);
+            if (driverExists.length === 0) {
+                await pool.query(`
+                    INSERT INTO drivers (user_id, license_number, license_expiry, hire_date)
+                    VALUES (?, ?, DATE_ADD(CURDATE(), INTERVAL 1 YEAR), CURDATE())
+                `, [id, `PENDING-${id}`]);
+            }
+        }
+
         res.json({ message: 'User updated successfully' });
     } catch (error) {
+        console.error('Update user error:', error);
         res.status(500).json({ error: 'Failed to update user' });
     }
 };
@@ -144,6 +177,17 @@ const updateProfile = async (req, res) => {
     }
 };
 
+// ========== NEW FUNCTION: GET ROLES ==========
+const getRoles = async (req, res) => {
+    try {
+        const [roles] = await pool.query('SELECT role_id, role_name, description FROM roles ORDER BY role_id');
+        res.json(roles);
+    } catch (error) {
+        console.error('Fetch roles error:', error);
+        res.status(500).json({ error: 'Failed to fetch roles' });
+    }
+};
+
 module.exports = { 
     getAllUsers, 
     getUserById, 
@@ -151,5 +195,6 @@ module.exports = {
     updateUser, 
     deleteUser, 
     changePassword,
-    updateProfile  // Added this
+    updateProfile,
+    getRoles
 };

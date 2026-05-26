@@ -6,7 +6,8 @@ const TripModel = {
         const [trips] = await pool.query(
             `SELECT t.*, 
                     d.driver_id, u.full_name as driver_name,
-                    v.vehicle_id, v.registration_number, v.model, v.capacity
+                    v.vehicle_id, v.registration_number, v.model, v.capacity,
+                    ta.acknowledgement_status, ta.acknowledged_at
              FROM trips t
              LEFT JOIN trip_assignments ta ON t.trip_id = ta.trip_id
              LEFT JOIN drivers d ON ta.driver_id = d.driver_id
@@ -23,7 +24,8 @@ const TripModel = {
         let query = `
             SELECT t.*, 
                    d.driver_id, u.full_name as driver_name,
-                   v.vehicle_id, v.registration_number, v.model
+                   v.vehicle_id, v.registration_number, v.model,
+                   ta.acknowledgement_status, ta.acknowledged_at
             FROM trips t
             LEFT JOIN trip_assignments ta ON t.trip_id = ta.trip_id
             LEFT JOIN drivers d ON ta.driver_id = d.driver_id
@@ -104,17 +106,29 @@ const TripModel = {
     // Assign driver and vehicle to trip
     assignDriverAndVehicle: async (tripId, driverId, vehicleId) => {
         const [result] = await pool.query(
-            `INSERT INTO trip_assignments (trip_id, driver_id, vehicle_id)
-             VALUES (?, ?, ?)`,
+            `INSERT INTO trip_assignments (trip_id, driver_id, vehicle_id, acknowledgement_status)
+             VALUES (?, ?, ?, 'pending')`,
             [tripId, driverId, vehicleId]
         );
         return result.insertId;
     },
 
+    // Acknowledge assignment
+    acknowledgeAssignment: async (tripId, driverId, status) => {
+        const [result] = await pool.query(
+            `UPDATE trip_assignments
+             SET acknowledgement_status = ?, acknowledged_at = CURRENT_TIMESTAMP
+             WHERE trip_id = ? AND driver_id = ?`,
+            [status, tripId, driverId]
+        );
+        return result.affectedRows;
+    },
+
     // Get trips by driver
     findByDriver: async (driverId, date = null) => {
         let query = `
-            SELECT t.*, v.registration_number, v.model
+            SELECT t.*, v.registration_number, v.model, 
+                   ta.acknowledgement_status, ta.acknowledged_at
             FROM trips t
             JOIN trip_assignments ta ON t.trip_id = ta.trip_id
             JOIN vehicles v ON ta.vehicle_id = v.vehicle_id
@@ -161,7 +175,8 @@ const TripModel = {
         const [trips] = await pool.query(
             `SELECT t.*, 
                     u.full_name as driver_name,
-                    v.registration_number, v.model
+                    v.registration_number, v.model,
+                    ta.acknowledgement_status, ta.acknowledged_at
              FROM trips t
              LEFT JOIN trip_assignments ta ON t.trip_id = ta.trip_id
              LEFT JOIN drivers d ON ta.driver_id = d.driver_id

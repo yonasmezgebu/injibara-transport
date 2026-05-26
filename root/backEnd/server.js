@@ -12,6 +12,13 @@ const startServer = async () => {
         console.log('✅ Database connected successfully');
         connection.release();
 
+        // Initialize Background Schedulers
+        const ReportScheduler = require('./src/services/reportScheduler');
+        ReportScheduler.init();
+        
+        const TripScheduler = require('./src/services/tripScheduler');
+        TripScheduler.initializeTripScheduler();
+
         // Start server
         const server = app.listen(PORT, HOST, () => {
             console.log(`

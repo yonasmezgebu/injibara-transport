@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import api from '../../services/api'
+import { useAuth } from '../../contexts/AuthContext'
 
 const MaintenanceForm = () => {
   const navigate = useNavigate()
@@ -9,6 +10,7 @@ const MaintenanceForm = () => {
   const [success, setSuccess] = useState('')
   const [vehicles, setVehicles] = useState([])
   const [upcoming, setUpcoming] = useState([])
+  const { user } = useAuth()
   
   const [formData, setFormData] = useState({
     vehicle_id: '',
@@ -41,6 +43,15 @@ const MaintenanceForm = () => {
       setUpcoming(response.data)
     } catch (error) {
       console.error('Failed to fetch upcoming maintenance:', error)
+    }
+  }
+
+  const handleStatusUpdate = async (id, status) => {
+    try {
+      await api.patch(`/maintenance/${id}/approve`, { status })
+      fetchUpcomingMaintenance()
+    } catch (error) {
+      alert(error.response?.data?.error || 'Failed to update record status')
     }
   }
 
@@ -237,7 +248,10 @@ const MaintenanceForm = () => {
                 <th>Type</th>
                 <th>Last Service</th>
                 <th>Next Due Date</th>
-                <th>Next Due Mileage</th>
+                <th>Created By</th>
+                <th>Approved By</th>
+                <th>Status</th>
+                <th>Action</th>
               </tr>
             </thead>
             <tbody>
@@ -247,7 +261,41 @@ const MaintenanceForm = () => {
                   <td>{item.type}</td>
                   <td>{item.maintenance_date}</td>
                   <td>{item.next_due_date || 'Not set'}</td>
-                  <td>{item.next_due_mileage?.toLocaleString() || 'Not set'}</td>
+                  <td style={{ fontSize: '0.85rem', color: '#475569' }}>
+                    {item.creator_name || 'System'}
+                  </td>
+                  <td style={{ fontSize: '0.85rem', color: '#475569' }}>
+                    {item.approver_name || '—'}
+                  </td>
+                  <td style={{ textTransform: 'capitalize' }}>
+                    <span className={`badge ${item.approval_status === 'approved' ? 'badge-success' : item.approval_status === 'rejected' ? 'badge-danger' : 'badge-warning'}`}>
+                      {item.approval_status === 'rejected' ? 'Rejected/Canceled' : (item.approval_status || 'pending')}
+                    </span>
+                  </td>
+                  <td>
+                    {(item.approval_status === 'pending' || !item.approval_status) && (
+                      <div style={{ display: 'flex', gap: '4px' }}>
+                        <button
+                          className="btn btn-primary"
+                          style={{ padding: '4px 8px', fontSize: '0.8rem' }}
+                          onClick={() => handleStatusUpdate(item.maintenance_id, 'approved')}
+                          disabled={user?.user_id === item.created_by}
+                          title={user?.user_id === item.created_by ? "You cannot approve your own record" : "Approve record"}
+                        >
+                          Approve
+                        </button>
+                        <button
+                          className="btn btn-outline"
+                          style={{ padding: '4px 8px', fontSize: '0.8rem', color: '#ef4444', borderColor: '#ef4444' }}
+                          onClick={() => handleStatusUpdate(item.maintenance_id, 'rejected')}
+                          disabled={user?.user_id === item.created_by}
+                          title={user?.user_id === item.created_by ? "You cannot reject your own record" : "Reject/Cancel record"}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

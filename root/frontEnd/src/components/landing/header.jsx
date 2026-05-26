@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Menu, X, LogIn } from 'lucide-react';
 import styles from '../../styles/Header.module.css';
@@ -11,12 +11,23 @@ const Header = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const location = useLocation();
+  const navigate = useNavigate();
 
   const navLinks = [
     { name: 'About Us', href: '/about' },
     { name: 'Services', href: '/services' },
     { name: 'Features', href: '/features' },
     { name: 'Contact', href: '/contact' }
+  ];
+
+  const searchIndex = [
+    { name: 'Home', keywords: ['home', 'start', 'main', 'landing'], path: '/' },
+    { name: 'About Us', keywords: ['about', 'us', 'who', 'company'], path: '/about' },
+    { name: 'Services', keywords: ['service', 'offerings', 'what we do'], path: '/services' },
+    { name: 'Features', keywords: ['feature', 'tools', 'platform'], path: '/features' },
+    { name: 'Contact', keywords: ['contact', 'help', 'support', 'reach'], path: '/contact' },
+    { name: 'Login', keywords: ['login', 'signin', 'sign in', 'log in'], path: '/login' },
+    { name: 'Register', keywords: ['register', 'signup', 'sign up', 'create account'], path: '/register' },
   ];
 
   useEffect(() => {
@@ -30,7 +41,19 @@ const Header = () => {
   const handleSearch = (e) => {
     e.preventDefault();
     if (searchQuery.trim()) {
-      console.log('Searching for:', searchQuery);
+      const query = searchQuery.toLowerCase().trim();
+      
+      const match = searchIndex.find(item => 
+        item.name.toLowerCase().includes(query) || 
+        item.keywords.some(keyword => keyword.includes(query) || query.includes(keyword))
+      );
+
+      if (match) {
+        navigate(match.path);
+      } else {
+        alert(`No results found for "${searchQuery}". Try searching for login, register, about, or features.`);
+      }
+
       setSearchQuery('');
       setIsMenuOpen(false);
     }

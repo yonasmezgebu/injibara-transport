@@ -6,11 +6,14 @@ const {
     updateVehicle,
     deleteVehicle,
     getVehicleMaintenance,
-    getVehicleFuelLogs
+    getVehicleFuelLogs,
+    uploadVehicleDocument,
+    getVehicleDocuments
 } = require('../controllers/vehicleController');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validateVehicle, validateIdParam } = require('../middleware/validation');
 const { apiLimiter } = require('../middleware/rateLimiter');
+const { uploadDocument } = require('../middleware/upload');
 
 const router = express.Router();
 
@@ -21,8 +24,10 @@ router.get('/', getAllVehicles);
 router.get('/:id', validateIdParam, getVehicleById);
 router.get('/:id/maintenance', validateIdParam, getVehicleMaintenance);
 router.get('/:id/fuel-logs', validateIdParam, getVehicleFuelLogs);
+router.get('/:id/documents', validateIdParam, getVehicleDocuments);
 
 // Fleet officer only routes
+router.post('/documents', authorize('fleet_officer'), uploadDocument.single('document'), uploadVehicleDocument);
 router.post('/', authorize('fleet_officer'), apiLimiter, validateVehicle, createVehicle);
 router.put('/:id', authorize('fleet_officer'), validateIdParam, updateVehicle);
 router.delete('/:id', authorize('fleet_officer'), validateIdParam, deleteVehicle);

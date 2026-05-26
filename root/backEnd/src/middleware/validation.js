@@ -4,12 +4,13 @@ const { body, param, query, validationResult } = require('express-validator');
 const handleValidationErrors = (req, res, next) => {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
+        const details = errors.array().map(err => ({
+            field: err.path,
+            message: err.msg
+        }));
         return res.status(400).json({ 
-            error: 'Validation failed',
-            details: errors.array().map(err => ({
-                field: err.path,
-                message: err.msg
-            }))
+            error: details.map(d => d.message).join(' | '),
+            details
         });
     }
     next();
@@ -94,15 +95,24 @@ const validateIncident = [
 
 // User validation (admin create)
 const validateUser = [
-    body('email').isEmail().withMessage('Valid email is required'),
-    body('full_name').notEmpty().withMessage('Full name is required'),
-    body('role_id').isInt().withMessage('Valid role is required'),
+    body('full_name').notEmpty().withMessage('Full Name is required'),
+    body('email').isEmail().withMessage('A valid Email address is required'),
+    body('role_id').isInt({ min: 1 }).withMessage('Please select a Role'),
+    body('password')
+        .notEmpty().withMessage('Password is required')
+        .isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
     handleValidationErrors
 ];
 
 // ID param validation
 const validateIdParam = [
     param('id').isInt().withMessage('Invalid ID format'),
+    handleValidationErrors
+];
+
+// Vehicle ID param validation
+const validateVehicleIdParam = [
+    param('vehicle_id').isInt().withMessage('Invalid Vehicle ID format'),
     handleValidationErrors
 ];
 
@@ -137,6 +147,7 @@ module.exports = {
     validateIncident,
     validateUser,
     validateIdParam,
+    validateVehicleIdParam,
     validateDateRange,
     validatePagination,
     handleValidationErrors

@@ -32,7 +32,7 @@ const RequestForm = () => {
 
     try {
       await api.post('/requests', formData)
-      setSuccess('Transport request submitted successfully!')
+      setSuccess('Trip request submitted successfully!')
       setFormData({
         purpose: '',
         requested_date: '',
@@ -63,7 +63,7 @@ const RequestForm = () => {
   return (
     <div className="card">
       <div className="card-header">
-        <h2>Request Department Transport</h2>
+        <h2>Request Department Trip</h2>
       </div>
 
       {error && <div className="alert alert-danger">{error}</div>}

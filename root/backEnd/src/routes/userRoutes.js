@@ -6,7 +6,8 @@ const {
     updateUser,
     deleteUser,
     changePassword,
-    updateProfile  // NEW: Add this import
+    updateProfile,
+    getRoles
 } = require('../controllers/userController');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validateUser, validateIdParam } = require('../middleware/validation');
@@ -21,6 +22,7 @@ router.put('/profile', authenticate, updateProfile);  // NEW: Add this line
 router.use(authenticate);
 router.use(authorize('university_admin', 'transport_manager'));
 
+router.get('/roles', getRoles);
 router.get('/', getAllUsers);
 router.get('/:id', validateIdParam, getUserById);
 router.post('/', apiLimiter, validateUser, createUser);

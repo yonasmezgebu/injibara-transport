@@ -1,14 +1,119 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../services/api'
+import LocationHistoryModal from '../common/LocationHistoryModal'
+
+const CancelTripModal = ({ tripId, onClose, onConfirm }) => {
+  const [reason, setReason] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (reason.trim().length < 10) {
+      setError('Please provide a reason of at least 10 characters.')
+      return
+    }
+
+    setSubmitting(true)
+    setError('')
+    try {
+      await api.delete(`/trips/${tripId}`, { data: { reason: reason.trim() } })
+      onConfirm()
+    } catch (err) {
+      setError(err.response?.data?.error || 'Failed to cancel trip')
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div style={{
+      position: 'fixed', inset: 0, backgroundColor: 'rgba(0,0,0,0.5)',
+      display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
+    }}>
+      <div style={{
+        backgroundColor: '#fff', borderRadius: '12px', padding: '2rem',
+        width: '90%', maxWidth: '500px', boxShadow: '0 20px 60px rgba(0,0,0,0.3)'
+      }}>
+        <h2 style={{ marginTop: 0, color: '#ef4444' }}>Cancel Trip</h2>
+        <p style={{ color: '#475569', marginBottom: '1.5rem' }}>
+          Please provide a reason for cancelling this trip. This will be logged for auditing purposes.
+        </p>
+
+        {error && <div className="alert alert-danger" style={{ marginBottom: '1rem' }}>{error}</div>}
+
+        <form onSubmit={handleSubmit}>
+          <div className="form-group full-width">
+            <label className="form-label">Cancellation Reason *</label>
+            <textarea
+              className="form-textarea"
+              rows="4"
+              value={reason}
+              onChange={(e) => { setReason(e.target.value); setError(''); }}
+              placeholder="Enter reason here (minimum 10 characters)..."
+              required
+            />
+            <div style={{ 
+              display: 'flex', justifyContent: 'flex-end', 
+              fontSize: '0.8rem', marginTop: '0.25rem',
+              color: reason.trim().length >= 10 ? '#10b981' : '#f59e0b'
+            }}>
+              {reason.trim().length} / 10 minimum characters
+            </div>
+          </div>
+
+          <div className="form-actions" style={{ marginTop: '1.5rem' }}>
+            <button type="button" className="btn btn-outline" onClick={onClose} disabled={submitting}>
+              Keep Trip
+            </button>
+            <button 
+              type="submit" 
+              className="btn btn-danger" 
+              disabled={submitting || reason.trim().length < 10}
+            >
+              {submitting ? 'Cancelling...' : 'Confirm Cancellation'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
 
 const TripList = () => {
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState({ date: '', status: '' })
+  const [cancellingTripId, setCancellingTripId] = useState(null)
+  const [viewHistoryTripId, setViewHistoryTripId] = useState(null)
 
   useEffect(() => {
     fetchTrips()
+
+    // Real-time location updates via SSE
+    const url = api.defaults.baseURL + '/trips/live-updates';
+    const eventSource = new EventSource(url);
+    
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'location_update') {
+          setTrips(prevTrips => prevTrips.map(trip =>
+            trip.trip_id === data.trip_id ? { ...trip, current_location: data.current_location } : trip
+          ));
+        }
+        // ✅ Real-time trip update — reflects edits from manager immediately
+        if (data.type === 'trip_update') {
+          setTrips(prevTrips => prevTrips.map(trip =>
+            trip.trip_id === data.trip.trip_id ? { ...trip, ...data.trip } : trip
+          ));
+        }
+      } catch (err) {
+        console.error('SSE parsing error', err);
+      }
+    };
+
+    return () => eventSource.close();
   }, [filter])
 
   const fetchTrips = async () => {
@@ -37,15 +142,9 @@ const TripList = () => {
     return classes[status] || 'badge-info'
   }
 
-  const cancelTrip = async (id) => {
-    if (window.confirm('Are you sure you want to cancel this trip?')) {
-      try {
-        await api.delete(`/trips/${id}`, { data: { reason: 'Cancelled by manager' } })
-        fetchTrips()
-      } catch (error) {
-        alert('Failed to cancel trip')
-      }
-    }
+  const handleCancelConfirm = () => {
+    setCancellingTripId(null)
+    fetchTrips()
   }
 
   if (loading) return <div className="loading-spinner">Loading trips...</div>
@@ -91,6 +190,7 @@ const TripList = () => {
               <th>Driver</th>
               <th>Vehicle</th>
               <th>Status</th>
+              <th>Location</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -108,25 +208,69 @@ const TripList = () => {
                   </span>
                 </td>
                 <td>
-                  {trip.status === 'scheduled' && (
-                    <button 
-                      className="btn btn-sm btn-danger" 
-                      onClick={() => cancelTrip(trip.trip_id)}
-                    >
-                      Cancel
-                    </button>
+                  {trip.current_location ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', alignItems: 'flex-start' }}>
+                      <span className="badge badge-info">{trip.current_location}</span>
+                      <button 
+                        className="btn btn-sm btn-outline" 
+                        style={{ padding: '0.1rem 0.4rem', fontSize: '0.7rem' }}
+                        onClick={() => setViewHistoryTripId(trip.trip_id)}
+                      >
+                        History
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="text-muted">-</span>
                   )}
+                </td>
+                <td>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
+                    {(trip.status === 'scheduled' || trip.status === 'delayed') && (
+                      <Link
+                        to={`/trips/${trip.trip_id}/edit`}
+                        className="btn btn-sm btn-outline"
+                        style={{ padding: '3px 10px', fontSize: '0.78rem', color: '#3b82f6', borderColor: '#3b82f6', textDecoration: 'none' }}
+                        title="Edit this trip"
+                      >
+                        ✏️ Edit
+                      </Link>
+                    )}
+                    {trip.status === 'scheduled' && (
+                      <button
+                        className="btn btn-sm btn-danger"
+                        onClick={() => setCancellingTripId(trip.trip_id)}
+                        style={{ padding: '3px 10px', fontSize: '0.78rem' }}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 </td>
               </tr>
             ))}
             {trips.length === 0 && (
               <tr>
-                <td colSpan="7" style={{ textAlign: 'center' }}>No trips found</td>
+                <td colSpan="8" style={{ textAlign: 'center' }}>No trips found</td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+
+      {cancellingTripId && (
+        <CancelTripModal
+          tripId={cancellingTripId}
+          onClose={() => setCancellingTripId(null)}
+          onConfirm={handleCancelConfirm}
+        />
+      )}
+
+      {viewHistoryTripId && (
+        <LocationHistoryModal 
+          tripId={viewHistoryTripId} 
+          onClose={() => setViewHistoryTripId(null)} 
+        />
+      )}
     </div>
   )
 }

@@ -10,7 +10,8 @@ const {
     verifyTwoFactor,
     changePassword,
     forgotPassword,
-    registerStaff
+    registerStaff,
+    googleLogin
 } = require('../controllers/authController');
 const { authenticate } = require('../middleware/auth');
 const { loginLimiter, resetLimiter } = require('../middleware/rateLimiter');
@@ -42,4 +43,7 @@ router.post('/reset-password', resetLimiter, resetPassword);
 // Registration
 router.post('/register-staff', loginLimiter, registerStaff);
 
-module.exports = router;
+// Google OAuth Login
+router.post('/google', googleLogin);
+
+module.exports = router;

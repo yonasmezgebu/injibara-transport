@@ -3,6 +3,9 @@ const bcrypt = require('bcrypt');
 const { generateToken, verifyToken, blacklistToken } = require('../config/jwt');
 const { sendResetPasswordEmail, sendTwoFactorCode } = require('../config/mail');
 const crypto = require('crypto');
+const { OAuth2Client } = require('google-auth-library');
+
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 // ========== LOGIN FUNCTION ==========
 const login = async (req, res) => {
@@ -363,6 +366,77 @@ const registerStaff = async (req, res) => {
     }
 };
 
+// ========== GOOGLE OAUTH LOGIN ==========
+const googleLogin = async (req, res) => {
+    try {
+        const { access_token } = req.body;
+
+        if (!access_token) {
+            return res.status(400).json({ error: 'Google access token is required' });
+        }
+
+        // Fetch user info from Google using the access token
+        const googleRes = await fetch(
+            `https://www.googleapis.com/oauth2/v3/userinfo`,
+            { headers: { Authorization: `Bearer ${access_token}` } }
+        );
+
+        if (!googleRes.ok) {
+            return res.status(401).json({ error: 'Invalid Google token' });
+        }
+
+        const googleUser = await googleRes.json();
+        const { email, name, sub: googleId } = googleUser;
+
+        if (!email) {
+            return res.status(401).json({ error: 'Could not retrieve email from Google' });
+        }
+
+        // Look up the user in the system database
+        const [users] = await pool.execute(
+            `SELECT u.*, r.role_name
+             FROM users u
+             JOIN roles r ON u.role_id = r.role_id
+             WHERE u.email = ? AND u.is_active = 1`,
+            [email]
+        );
+
+        if (users.length === 0) {
+            return res.status(403).json({
+                error: 'No active account found for this Google email. Please contact your administrator.'
+            });
+        }
+
+        const user = users[0];
+
+        // Update last login
+        await pool.execute('UPDATE users SET last_login = NOW() WHERE user_id = ?', [user.user_id]);
+
+        const token = generateToken({
+            user_id: user.user_id,
+            email: user.email,
+            role_id: user.role_id,
+            role_name: user.role_name
+        });
+
+        res.json({
+            success: true,
+            token,
+            user: {
+                user_id: user.user_id,
+                email: user.email,
+                full_name: user.full_name,
+                phone: user.phone,
+                role_id: user.role_id,
+                role_name: user.role_name
+            }
+        });
+    } catch (error) {
+        console.error('Google login error:', error);
+        res.status(500).json({ error: 'Google login failed' });
+    }
+};
+
 // ========== EXPORT ALL FUNCTIONS ==========
 module.exports = { 
     login,           // ✅ Defined
@@ -374,6 +448,8 @@ module.exports = {
     initiateTwoFactor, // ✅ Defined
     verifyTwoFactor, // ✅ Defined
     changePassword,  // ✅ Defined
-    forgotPassword,   // ✅ Defined
-    registerStaff    // ✅ Defined
+    forgotPassword,  // ✅ Defined
+    registerStaff,   // ✅ Defined
+    googleLogin      // ✅ Defined
 };
+

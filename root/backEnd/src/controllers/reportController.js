@@ -94,7 +94,7 @@ const getFinancialReport = async (req, res) => {
             fuel: fuel[0],
             maintenance: maintenance,
             vehicle_costs: vehicleCosts,
-            total: (fuel[0].total_fuel_cost || 0) + (maintenance.reduce((sum, m) => sum + (m.total_maintenance_cost || 0), 0))
+            total: (Number(fuel[0]?.total_fuel_cost) || 0) + (maintenance.reduce((sum, m) => sum + (Number(m.total_maintenance_cost) || 0), 0))
         });
     } catch (error) {
         res.status(500).json({ error: 'Failed to generate financial report' });

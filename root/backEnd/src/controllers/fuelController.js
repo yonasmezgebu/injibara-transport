@@ -4,7 +4,7 @@ const recordFuelPurchase = async (req, res) => {
     try {
         const { vehicle_id, log_date, liters, cost_etb, mileage } = req.body;
         
-        // Check if mileage is greater than previous
+        // Fetch the previous mileage reading for this vehicle
         const [lastLog] = await pool.query(`
             SELECT mileage FROM fuel_logs 
             WHERE vehicle_id = ? 
@@ -15,16 +15,28 @@ const recordFuelPurchase = async (req, res) => {
             return res.status(400).json({ error: 'Mileage must be greater than previous reading' });
         }
         
+        // Calculate fuel efficiency: (current_mileage - previous_mileage) / liters_filled
+        let efficiency_kml = null;
+        if (lastLog.length > 0 && liters > 0) {
+            const distanceTravelled = mileage - lastLog[0].mileage;
+            efficiency_kml = Math.round((distanceTravelled / parseFloat(liters)) * 100) / 100;
+        }
+        
         const [result] = await pool.query(`
-            INSERT INTO fuel_logs (vehicle_id, log_date, liters, cost_etb, mileage)
-            VALUES (?, ?, ?, ?, ?)
-        `, [vehicle_id, log_date, liters, cost_etb, mileage]);
+            INSERT INTO fuel_logs (vehicle_id, log_date, liters, cost_etb, mileage, efficiency_kml, created_by, status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')
+        `, [vehicle_id, log_date, liters, cost_etb, mileage, efficiency_kml, req.user.user_id]);
         
         // Update vehicle mileage
         await pool.query('UPDATE vehicles SET current_mileage = ? WHERE vehicle_id = ?', [mileage, vehicle_id]);
         
-        res.status(201).json({ message: 'Fuel purchase recorded', fuel_log_id: result.insertId });
+        res.status(201).json({ 
+            message: 'Fuel purchase recorded', 
+            fuel_log_id: result.insertId,
+            efficiency_kml
+        });
     } catch (error) {
+        console.error('Fuel record error:', error);
         res.status(500).json({ error: 'Failed to record fuel purchase' });
     }
 };
@@ -33,9 +45,15 @@ const getFuelLogs = async (req, res) => {
     try {
         const { vehicle_id } = req.params;
         const [logs] = await pool.query(`
-            SELECT f.*, v.registration_number 
+            SELECT f.fuel_log_id, f.log_date, f.liters, f.cost_etb, f.mileage, 
+                   f.efficiency_kml, f.created_at, f.status, f.created_by, f.approved_by,
+                   v.registration_number,
+                   u1.full_name as creator_name,
+                   u2.full_name as approver_name
             FROM fuel_logs f
             JOIN vehicles v ON f.vehicle_id = v.vehicle_id
+            LEFT JOIN users u1 ON f.created_by = u1.user_id
+            LEFT JOIN users u2 ON f.approved_by = u2.user_id
             WHERE f.vehicle_id = ?
             ORDER BY f.log_date DESC
         `, [vehicle_id]);
@@ -102,4 +120,41 @@ const getFuelEfficiency = async (req, res) => {
     }
 };
 
-module.exports = { recordFuelPurchase, getFuelLogs, getFuelReport, getFuelEfficiency };
+const approveFuelRecord = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body; // 'approved' or 'rejected'
+        
+        const newStatus = status === 'rejected' ? 'rejected' : 'approved';
+        
+        // Fetch the record to check who created it
+        const [logs] = await pool.query('SELECT * FROM fuel_logs WHERE fuel_log_id = ?', [id]);
+        
+        if (logs.length === 0) {
+            return res.status(404).json({ error: 'Fuel record not found' });
+        }
+        
+        const record = logs[0];
+        
+        // Authorization check: User cannot approve their own record
+        if (record.created_by === req.user.user_id) {
+            return res.status(403).json({ 
+                error: `Authorization Denied: You cannot ${newStatus} a fuel record that you created. Please ask the Transport Manager or another Fleet Officer.` 
+            });
+        }
+        
+        // Update the record
+        await pool.query(`
+            UPDATE fuel_logs 
+            SET status = ?, approved_by = ? 
+            WHERE fuel_log_id = ?
+        `, [newStatus, req.user.user_id, id]);
+        
+        res.json({ message: `Fuel record ${newStatus} successfully` });
+    } catch (error) {
+        console.error('Approve fuel record error:', error);
+        res.status(500).json({ error: 'Failed to update fuel record status' });
+    }
+};
+
+module.exports = { recordFuelPurchase, getFuelLogs, getFuelReport, getFuelEfficiency, approveFuelRecord };

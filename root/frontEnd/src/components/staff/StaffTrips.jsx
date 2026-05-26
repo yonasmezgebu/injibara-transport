@@ -9,6 +9,25 @@ const StaffTrips = () => {
 
   useEffect(() => {
     fetchTrips()
+
+    // Real-time location updates via SSE
+    const url = api.defaults.baseURL + '/trips/live-updates';
+    const eventSource = new EventSource(url);
+    
+    eventSource.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data);
+        if (data.type === 'location_update') {
+          setTrips(prevTrips => prevTrips.map(trip => 
+            trip.trip_id === data.trip_id ? { ...trip, current_location: data.current_location } : trip
+          ));
+        }
+      } catch (err) {
+        console.error('SSE parsing error', err);
+      }
+    };
+
+    return () => eventSource.close();
   }, [search])
 
   const fetchTrips = async () => {
@@ -45,7 +64,7 @@ const StaffTrips = () => {
         <div className="card-header">
           <h2>Upcoming Trip Schedule</h2>
           <Link to="/request-transport" className="btn btn-primary">
-            + Request Transport
+            + Request Trip
           </Link>
         </div>
         
@@ -77,18 +96,21 @@ const StaffTrips = () => {
         <table className="table">
           <thead>
             <tr>
-              <th>Date</th>
-              <th>Time</th>
-              <th>Route</th>
-              <th>Driver</th>
-              <th>Vehicle</th>
-              <th>Status</th>
-              <th>Action</th>
+              <th scope="col">Date</th>
+              <th scope="col">Time</th>
+              <th scope="col">Route</th>
+              <th scope="col">Driver</th>
+              <th scope="col">Vehicle</th>
+              <th scope="col">Status</th>
+              <th scope="col">Location</th>
+              <th scope="col">Your Rating</th>
+              <th scope="col">Your Comment</th>
+              <th scope="col">Action</th>
             </tr>
           </thead>
           <tbody>
             {trips.map((trip) => (
-              <tr key={trip.trip_id}>
+              <tr key={trip.trip_id} className="fade-row">
                 <td>{trip.trip_date}</td>
                 <td>{trip.trip_time}</td>
                 <td>{trip.route}</td>
@@ -100,10 +122,35 @@ const StaffTrips = () => {
                   </span>
                 </td>
                 <td>
-                  {trip.status === 'completed' && (
+                  {trip.current_location ? (
+                    <span className="badge badge-info">{trip.current_location}</span>
+                  ) : (
+                    <span className="text-muted">—</span>
+                  )}
+                </td>
+                <td>
+                  {trip.rating ? (
+                    <span aria-label={`Rating: ${trip.rating} stars`} title={`${trip.rating} stars`}>
+                      {trip.rating}★
+                      <span className="sr-only">({trip.rating} stars)</span>
+                    </span>
+                  ) : (
+                    <span aria-label="Not rated">—</span>
+                  )}
+                </td>
+                <td>
+                  {trip.comment ? (
+                    <span>{trip.comment}</span>
+                  ) : (
+                    <span aria-label="No comment">—</span>
+                  )}
+                </td>
+                <td>
+                  {trip.status === 'completed' && !trip.rating && (
                     <Link 
                       to={`/feedback/new?tripId=${trip.trip_id}`} 
                       className="btn btn-sm btn-outline"
+                      aria-label={`Rate trip to ${trip.route}`}
                     >
                       Rate Trip
                     </Link>
@@ -116,7 +163,7 @@ const StaffTrips = () => {
             ))}
             {trips.length === 0 && (
               <tr>
-                <td colSpan="7" style={{ textAlign: 'center' }}>No trips found</td>
+                <td colSpan="10" style={{ textAlign: 'center' }}>No trips found</td>
               </tr>
             )}
           </tbody>

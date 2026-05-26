@@ -141,11 +141,17 @@ const VehicleReport = () => {
               onChange={handleChange}
             >
               <option value="">Select Trip</option>
-              {myTrips.map(trip => (
-                <option key={trip.trip_id} value={trip.trip_id}>
-                  {trip.trip_date} - {trip.route}
-                </option>
-              ))}
+              {myTrips.length === 0 && (
+                <option value="" disabled>No trips assigned</option>
+              )}
+              {myTrips.map(trip => {
+                const dateStr = trip.trip_date ? (typeof trip.trip_date === 'string' ? trip.trip_date.split('T')[0] : new Date(trip.trip_date).toLocaleDateString()) : 'No Date';
+                return (
+                  <option key={trip.trip_id} value={trip.trip_id}>
+                    {dateStr} - {trip.route || 'Unknown Route'}
+                  </option>
+                );
+              })}
             </select>
           </div>
 

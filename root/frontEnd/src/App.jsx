@@ -1,5 +1,6 @@
 import React from 'react'
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
+import { GoogleOAuthProvider } from '@react-oauth/google'
 import { AuthProvider, useAuth } from './contexts/AuthContext'
 import { NotificationProvider } from './contexts/NotificationContext'
 import { ThemeProvider } from './contexts/ThemeContext'
@@ -14,6 +15,7 @@ import AboutPage from './components/landing/pages/AboutPage'
 import ServicesPage from './components/landing/pages/ServicesPage'
 import FeaturesPage from './components/landing/pages/FeaturesPage'
 import ContactPage from './components/landing/pages/ContactPage'
+import DocumentationPage from './components/landing/pages/DocumentationPage'
 
 
 // Lazy load components
@@ -22,7 +24,8 @@ const TripForm = React.lazy(() => import('./components/transport-manager/TripFor
 const DriverList = React.lazy(() => import('./components/transport-manager/DriverList'))
 const DriverForm = React.lazy(() => import('./components/transport-manager/DriverForm'))
 const RequestList = React.lazy(() => import('./components/transport-manager/RequestList'))
-const Reports = React.lazy(() => import('./components/transport-manager/Reports'))
+const Reports = React.lazy(() => import('./components/transport-manager/Reports'));
+const DriverPerformance = React.lazy(() => import('./components/transport-manager/DriverPerformance'))
 
 const VehicleList = React.lazy(() => import('./components/fleet-officer/VehicleList'))
 const VehicleForm = React.lazy(() => import('./components/fleet-officer/VehicleForm'))
@@ -43,8 +46,10 @@ const StudentFeedback = React.lazy(() => import('./components/student/StudentFee
 
 const GateSchedule = React.lazy(() => import('./components/gate-guard/GateSchedule'))
 
+const AdminDashboardMain = React.lazy(() => import('./components/admin/AdminDashboardMain'))
 const AdminReports = React.lazy(() => import('./components/admin/AdminReports'))
 const AdminUsers = React.lazy(() => import('./components/admin/AdminUsers'))
+const AdminAuditLog = React.lazy(() => import('./components/admin/AdminAuditLog'))
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, isAuthenticated, loading } = useAuth()
@@ -91,10 +96,10 @@ const DashboardRouter = () => {
   if (role === 'transport_manager') return <TripList />
   if (role === 'fleet_officer') return <VehicleList />
   if (role === 'driver') return <DriverTrips />
-  if (role === 'staff') return <StaffTrips />
+  if (role === 'staff' || role === 'department_head') return <StaffTrips />
   if (role === 'student') return <StudentTrips />
   if (role === 'gate_guard') return <GateSchedule />
-  if (role === 'university_admin') return <AdminReports />
+  if (role === 'university_admin') return <AdminDashboardMain />
   return <TripList />
 }
 
@@ -107,6 +112,7 @@ function AppRoutes() {
       <Route path="/services" element={<ServicesPage />} />
       <Route path="/features" element={<FeaturesPage />} />
       <Route path="/contact" element={<ContactPage />} />
+      <Route path="/docs" element={<DocumentationPage />} />
       
       {/* Auth Routes */}
       <Route path="/login" element={<Login />} />
@@ -132,6 +138,14 @@ function AppRoutes() {
       } />
       
       <Route path="/trips/new" element={
+        <ProtectedRoute allowedRoles={['transport_manager']}>
+          <AppLayout>
+            <TripForm />
+          </AppLayout>
+        </ProtectedRoute>
+      } />
+
+      <Route path="/trips/:id/edit" element={
         <ProtectedRoute allowedRoles={['transport_manager']}>
           <AppLayout>
             <TripForm />
@@ -171,7 +185,15 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
       
-      {/* Fleet Officer Routes */}
+      /* Fleet Officer Routes */
+<Route path="/driver-performance" element={
+  <ProtectedRoute allowedRoles={['transport_manager']}>
+    <AppLayout>
+      <DriverPerformance />
+    </AppLayout>
+  </ProtectedRoute>
+} />
+/* Fleet Officer Routes */
       <Route path="/vehicles" element={
         <ProtectedRoute allowedRoles={['fleet_officer', 'transport_manager']}>
           <AppLayout>
@@ -205,7 +227,7 @@ function AppRoutes() {
       } />
       
       <Route path="/documents" element={
-        <ProtectedRoute allowedRoles={['fleet_officer']}>
+        <ProtectedRoute allowedRoles={['fleet_officer', 'transport_manager']}>
           <AppLayout>
             <DocumentUpload />
           </AppLayout>
@@ -239,7 +261,7 @@ function AppRoutes() {
       
       {/* Staff Routes */}
       <Route path="/schedule" element={
-        <ProtectedRoute allowedRoles={['staff', 'student']}>
+        <ProtectedRoute allowedRoles={['staff', 'department_head', 'student']}>
           <AppLayout>
             <StaffTrips />
           </AppLayout>
@@ -255,7 +277,7 @@ function AppRoutes() {
       } />
       
       <Route path="/feedback/new" element={
-        <ProtectedRoute allowedRoles={['staff']}>
+        <ProtectedRoute allowedRoles={['staff', 'department_head']}>
           <AppLayout>
             <FeedbackForm />
           </AppLayout>
@@ -289,6 +311,22 @@ function AppRoutes() {
       } />
       
       {/* Admin Routes */}
+      <Route path="/admin-dashboard" element={
+        <ProtectedRoute allowedRoles={['university_admin']}>
+          <AppLayout>
+            <AdminDashboardMain />
+          </AppLayout>
+        </ProtectedRoute>
+      } />
+      
+      <Route path="/admin-audit-logs" element={
+        <ProtectedRoute allowedRoles={['university_admin']}>
+          <AppLayout>
+            <AdminAuditLog />
+          </AppLayout>
+        </ProtectedRoute>
+      } />
+      
       <Route path="/admin-reports" element={
         <ProtectedRoute allowedRoles={['university_admin']}>
           <AppLayout>
@@ -313,15 +351,17 @@ function AppRoutes() {
 
 function App() {
   return (
-    <Router>
-      <ThemeProvider>
-        <AuthProvider>
-          <NotificationProvider>
-            <AppRoutes />
-          </NotificationProvider>
-        </AuthProvider>
-      </ThemeProvider>
-    </Router>
+    <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+      <Router>
+        <ThemeProvider>
+          <AuthProvider>
+            <NotificationProvider>
+              <AppRoutes />
+            </NotificationProvider>
+          </AuthProvider>
+        </ThemeProvider>
+      </Router>
+    </GoogleOAuthProvider>
   )
 }
 

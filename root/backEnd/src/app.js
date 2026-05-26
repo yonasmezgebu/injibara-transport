@@ -27,6 +27,10 @@ const incidentRoutes = require('./routes/incidentRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const notificationRoutes = require('./routes/notificationRoutes');
 const gateRoutes = require('./routes/gateRoutes');
+const feedbackRoutes = require('./routes/feedbackRoutes');
+const contactRoutes = require('./routes/contactRoutes');
+const dashboardRoutes = require('./routes/dashboardRoutes');
+const auditLogRoutes = require('./routes/auditLogRoutes');
 
 // Create Express app
 const app = express();
@@ -159,6 +163,18 @@ app.use('/api/notifications', notificationRoutes);
 
 // Gate guard routes
 app.use('/api/gate', gateRoutes);
+
+// Feedback routes
+app.use('/api/feedback', feedbackRoutes);
+
+// Contact messages routes
+app.use('/api/contact', contactRoutes);
+
+// Admin dashboard routes
+app.use('/api/dashboard', dashboardRoutes);
+
+// Audit log routes
+app.use('/api/audit-logs', auditLogRoutes);
 
 // ============================================
 // API Documentation Endpoint

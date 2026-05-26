@@ -17,7 +17,7 @@ async function fixPasswords() {
     
     // Update all users with correct hash
     await pool.execute(
-        "UPDATE users SET password_hash = ? WHERE email IN ('admin@transport.com', 'transport@transport.com', 'fleet@transport.com', 'staff@transport.com', 'student@transport.com', 'gate@transport.com')",
+        "UPDATE users SET password_hash = ? WHERE email IN ('admin@transport.com','head@transport.com', 'transport@transport.com', 'fleet@transport.com', 'staff@transport.com', 'student@transport.com', 'gate@transport.com')",
         [hash]
     );
     

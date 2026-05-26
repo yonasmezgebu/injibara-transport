@@ -30,8 +30,9 @@ const VehicleForm = () => {
     setError('')
 
     try {
-      await api.post('/vehicles', formData)
-      navigate('/vehicles')
+      const response = await api.post('/vehicles', formData)
+      // Navigate directly to document upload and pass the new vehicle ID
+      navigate('/documents', { state: { vehicleId: response.data.vehicle_id } })
     } catch (error) {
       setError(error.response?.data?.error || 'Failed to add vehicle')
     } finally {

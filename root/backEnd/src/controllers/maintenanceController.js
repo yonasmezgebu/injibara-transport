@@ -5,9 +5,9 @@ const recordMaintenance = async (req, res) => {
         const { vehicle_id, type, maintenance_date, cost_etb, mileage, description, next_due_date, next_due_mileage } = req.body;
         
         const [result] = await pool.query(`
-            INSERT INTO maintenance_records (vehicle_id, type, maintenance_date, cost_etb, mileage, description, next_due_date, next_due_mileage)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        `, [vehicle_id, type, maintenance_date, cost_etb, mileage, description, next_due_date, next_due_mileage]);
+            INSERT INTO maintenance_records (vehicle_id, type, maintenance_date, cost_etb, mileage, description, next_due_date, next_due_mileage, created_by, approval_status)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+        `, [vehicle_id, type, maintenance_date, cost_etb, mileage, description, next_due_date, next_due_mileage, req.user.user_id]);
         
         // Update vehicle status if needed
         if (type === 'Major Repair' || type === 'Engine Repair') {
@@ -23,9 +23,13 @@ const recordMaintenance = async (req, res) => {
 const getUpcomingMaintenance = async (req, res) => {
     try {
         const [maintenance] = await pool.query(`
-            SELECT m.*, v.registration_number, v.model, v.current_mileage
+            SELECT m.*, v.registration_number, v.model, v.current_mileage,
+                   u1.full_name as creator_name,
+                   u2.full_name as approver_name
             FROM maintenance_records m
             JOIN vehicles v ON m.vehicle_id = v.vehicle_id
+            LEFT JOIN users u1 ON m.created_by = u1.user_id
+            LEFT JOIN users u2 ON m.approved_by = u2.user_id
             WHERE (m.next_due_date <= DATE_ADD(CURDATE(), INTERVAL 7 DAY)
             OR m.next_due_mileage <= v.current_mileage + 1000)
             AND v.status = 'active'
@@ -102,4 +106,41 @@ const completeMaintenance = async (req, res) => {
     }
 };
 
-module.exports = { recordMaintenance, getUpcomingMaintenance, getMaintenanceHistory, getMaintenanceReport, completeMaintenance };
+const approveMaintenanceRecord = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body; // 'approved' or 'rejected'
+        
+        const newStatus = status === 'rejected' ? 'rejected' : 'approved';
+        
+        // Fetch the record to check who created it
+        const [records] = await pool.query('SELECT * FROM maintenance_records WHERE maintenance_id = ?', [id]);
+        
+        if (records.length === 0) {
+            return res.status(404).json({ error: 'Maintenance record not found' });
+        }
+        
+        const record = records[0];
+        
+        // Authorization check: User cannot approve their own record
+        if (record.created_by === req.user.user_id) {
+            return res.status(403).json({ 
+                error: `Authorization Denied: You cannot ${newStatus} a maintenance record that you created. Please ask the Transport Manager or another Fleet Officer.` 
+            });
+        }
+        
+        // Update the record
+        await pool.query(`
+            UPDATE maintenance_records 
+            SET approval_status = ?, approved_by = ? 
+            WHERE maintenance_id = ?
+        `, [newStatus, req.user.user_id, id]);
+        
+        res.json({ message: `Maintenance record ${newStatus} successfully` });
+    } catch (error) {
+        console.error('Approve maintenance record error:', error);
+        res.status(500).json({ error: 'Failed to update maintenance record status' });
+    }
+};
+
+module.exports = { recordMaintenance, getUpcomingMaintenance, getMaintenanceHistory, getMaintenanceReport, completeMaintenance, approveMaintenanceRecord };

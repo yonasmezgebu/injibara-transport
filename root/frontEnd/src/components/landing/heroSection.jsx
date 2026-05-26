@@ -26,9 +26,12 @@ const HeroSection = () => {
       <div className={styles.overlay}></div>
       <div className={styles.container}>
         <div className={styles.heroContent}>
-          <h1 className={styles.heroTitle}>
-            INJIBARA UNIVERSITY STAFF TRANSPORT AND SCHEDULING MANAGEMENT SYSTEM
+          <h1 className={styles.heroTitle} style={{ overflow: 'hidden', whiteSpace: 'nowrap', color: '#ffffff' }}>
+            <marquee scrollamount="5" behavior="scroll" direction="left" style={{ whiteSpace: 'nowrap', color: '#ffffff' }}>
+              INJIBARA UNIVERSITY STAFF TRANSPORT AND SCHEDULING MANAGEMENT SYSTEM
+            </marquee>
           </h1>
+
           <p className={styles.heroDescription}>
             Efficient, reliable, and smart transport scheduling for university staff.
             Real‑time tracking, automated trip planning, and seamless fleet management.
@@ -37,7 +40,9 @@ const HeroSection = () => {
             <Link to="/login">
               <button className={styles.primaryBtn}>Get Started</button>
             </Link>
-            <button className={styles.secondaryBtn}>Learn More</button>
+            <Link to="/docs">
+              <button className={styles.secondaryBtn}>Learn More</button>
+            </Link>
           </div>
         </div>
       </div>

@@ -264,6 +264,16 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
+  // ========== LOGIN WITH TOKEN (for Google OAuth) ==========
+  const loginWithToken = (newToken, userData) => {
+    localStorage.setItem('token', newToken)
+    api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
+    setToken(newToken)
+    setUser(userData)
+    setIsAuthenticated(true)
+    resetLoginAttempts()
+  }
+
   // ========== LOGOUT WITH MESSAGE ==========
   const logout = async (message = null) => {
     try {
@@ -323,6 +333,22 @@ export const AuthProvider = ({ children }) => {
     }
   }, [isAuthenticated])
 
+  // ========== FETCH USER ==========
+  const fetchUser = async () => {
+    try {
+      const response = await api.get('/auth/me')
+      setUser(response.data.user || response.data)
+      setIsAuthenticated(true)
+    } catch (error) {
+      console.error('Failed to fetch user:', error)
+      // Only clear auth state, don't necessarily logout completely on a simple fail
+      // but logout is safer
+      logout('Session expired. Please login again.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   // ========== RESTORE SESSION ON PAGE LOAD ==========
   useEffect(() => {
     const storedToken = localStorage.getItem('token') || sessionStorage.getItem('token')
@@ -380,7 +406,8 @@ export const AuthProvider = ({ children }) => {
       user, 
       isAuthenticated, 
       loading, 
-      login, 
+      login,
+      loginWithToken,
       logout,
       hasRole,
       
