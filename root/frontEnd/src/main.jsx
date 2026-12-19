@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from './App'
 import './styles/global.css'
 import './styles/variables.css'
-import './App.css'
+import './app.css'
 
 // Create root and render app
 const root = ReactDOM.createRoot(document.getElementById('root'))
