@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react'
-import Header from '../Header'
-import Footer from '../Footer'
-import ServicesSection from '../ServicesSection'
+import Header from '../header'
+import Footer from '../footer'
+import ServicesSection from '../servicesSection'
 import styles from '../../../styles/LandingPage.module.css'
 
 const ServicesPage = () => {
