@@ -19,7 +19,8 @@ const submitRequest = async (req, res) => {
 const getRequests = async (req, res) => {
     try {
         let query = `
-            SELECT r.*, u.full_name as requester_name, u.email as requester_email
+            SELECT r.*, DATE_FORMAT(r.requested_date, '%Y-%m-%d') as requested_date,
+                   u.full_name as requester_name, u.email as requester_email
             FROM department_requests r
             JOIN users u ON r.department_head_id = u.user_id
         `;
@@ -70,6 +71,10 @@ const approveRequest = async (req, res) => {
             WHERE r.request_id = ?
         `, [id]);
         
+        if (request.length === 0) {
+            return res.status(404).json({ error: 'Request not found' });
+        }
+
         await pool.query(`
             UPDATE department_requests 
             SET status = 'approved', updated_at = NOW()
@@ -112,6 +117,10 @@ const rejectRequest = async (req, res) => {
             WHERE r.request_id = ?
         `, [id]);
         
+        if (request.length === 0) {
+            return res.status(404).json({ error: 'Request not found' });
+        }
+
         await pool.query(`
             UPDATE department_requests 
             SET status = 'rejected', rejection_reason = ?, updated_at = NOW()
