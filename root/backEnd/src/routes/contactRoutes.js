@@ -96,6 +96,10 @@ router.get('/unread-count', authenticate, async (req, res) => {
 
 // PATCH /api/contact/:id/read — mark as read
 router.patch('/:id/read', authenticate, async (req, res) => {
+  const allowed = ['transport_manager', 'fleet_officer'];
+  if (!allowed.includes(req.user.role_name)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
   try {
     await pool.query(
       'INSERT IGNORE INTO contact_message_reads (message_id, user_id) VALUES (?, ?)',
@@ -109,12 +113,17 @@ router.patch('/:id/read', authenticate, async (req, res) => {
 
 // PATCH /api/contact/read-all — mark all as read
 router.patch('/read-all', authenticate, async (req, res) => {
+  const allowed = ['transport_manager', 'fleet_officer'];
+  if (!allowed.includes(req.user.role_name)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
   try {
     await pool.query(
       `INSERT IGNORE INTO contact_message_reads (message_id, user_id)
        SELECT id, ? FROM contact_messages m
-       WHERE m.id NOT IN (SELECT message_id FROM contact_message_reads WHERE user_id = ?)`,
-      [req.user.user_id, req.user.user_id]
+       WHERE m.id NOT IN (SELECT message_id FROM contact_message_reads WHERE user_id = ?)
+         AND m.id NOT IN (SELECT message_id FROM contact_message_deletes WHERE user_id = ?)`,
+      [req.user.user_id, req.user.user_id, req.user.user_id]
     );
     res.json({ success: true });
   } catch (err) {
