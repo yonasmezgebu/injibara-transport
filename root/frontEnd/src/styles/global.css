@@ -60,6 +60,7 @@ hr {
   min-height: calc(100vh - 60px);
   transition: margin-left 0.25s ease;
   background: #f1f5f9;
+  color: #0f172a;
 }
 
 /* Navbar — base styles (overridden by component inline styles) */
