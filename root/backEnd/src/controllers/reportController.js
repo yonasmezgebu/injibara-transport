@@ -90,11 +90,18 @@ const getFinancialReport = async (req, res) => {
             ORDER BY total_cost DESC
         `, [start_date, end_date, start_date, end_date]);
         
+        const maintenanceTotal = maintenance.reduce((sum, m) => sum + (Number(m.total_maintenance_cost) || 0), 0);
+        const fuelTotal = Number(fuel[0]?.total_fuel_cost) || 0;
         res.json({
-            fuel: fuel[0],
+            fuel: {
+                total_fuel_cost: fuelTotal,
+                total_liters: Number(fuel[0]?.total_liters) || 0,
+                avg_cost_per_liter: Number(fuel[0]?.avg_cost_per_liter) || 0
+            },
             maintenance: maintenance,
+            maintenance_total: maintenanceTotal,
             vehicle_costs: vehicleCosts,
-            total: (Number(fuel[0]?.total_fuel_cost) || 0) + (maintenance.reduce((sum, m) => sum + (Number(m.total_maintenance_cost) || 0), 0))
+            total: fuelTotal + maintenanceTotal
         });
     } catch (error) {
         res.status(500).json({ error: 'Failed to generate financial report' });
@@ -119,7 +126,7 @@ const getDriverPerformanceReport = async (req, res) => {
             LEFT JOIN trips t ON ta.trip_id = t.trip_id AND t.status = 'completed' AND t.trip_date BETWEEN ? AND ?
             LEFT JOIN feedback f ON t.trip_id = f.trip_id
             LEFT JOIN incident_reports i ON d.driver_id = i.driver_id AND i.incident_date BETWEEN ? AND ?
-            GROUP BY d.driver_id
+            GROUP BY d.driver_id, u.full_name
             ORDER BY avg_rating DESC
         `, [start_date, end_date, start_date, end_date]);
         
@@ -143,7 +150,7 @@ const getVehicleUtilizationReport = async (req, res) => {
             FROM vehicles v
             LEFT JOIN trip_assignments ta ON v.vehicle_id = ta.vehicle_id
             LEFT JOIN trips t ON ta.trip_id = t.trip_id AND t.trip_date BETWEEN ? AND ?
-            GROUP BY v.vehicle_id
+            GROUP BY v.vehicle_id, v.registration_number, v.model
             ORDER BY total_trips DESC
         `, [start_date, end_date]);
         
