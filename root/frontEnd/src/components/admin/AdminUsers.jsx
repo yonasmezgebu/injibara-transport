@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { Users, X, Plus, RefreshCw, User, MailCheck, Mail, AlertTriangle, XCircle, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react'
 import api from '../../services/api'
 import LoadingSpinner from '../common/LoadingSpinner'
 import styles from '../../styles/AdminDashboard.module.css'
@@ -84,21 +85,21 @@ const AdminUsers = () => {
   const validateForm = () => {
     const errors = {}
     if (!formData.full_name.trim())
-      errors.full_name = '⚠ Full Name is required'
+      errors.full_name = 'Full Name is required'
     if (!formData.email.trim()) {
-      errors.email = '⚠ Email is required'
+      errors.email = 'Email is required'
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      errors.email = '⚠ Please enter a valid email address'
+      errors.email = 'Please enter a valid email address'
     }
     if (!formData.phone.trim()) {
-      errors.phone = '⚠ Phone number is required'
+      errors.phone = 'Phone number is required'
     }
     if (!formData.role_id)
-      errors.role_id = '⚠ Please select a role'
+      errors.role_id = 'Please select a role'
     if (!formData.password) {
-      errors.password = '⚠ Password is required'
+      errors.password = 'Password is required'
     } else if (formData.password.length < 6) {
-      errors.password = '⚠ Password must be at least 6 characters'
+      errors.password = 'Password must be at least 6 characters'
     }
     setFieldErrors(errors)
     return Object.keys(errors).length === 0
@@ -119,7 +120,7 @@ const AdminUsers = () => {
       setShowRegisterForm(false)
       setFormData({ full_name: '', email: '', phone: '', role_id: '', password: '' })
       setFieldErrors({})
-      setRegisterSuccess(`✅ User registered successfully! A welcome email with login credentials has been sent to ${savedEmail}.`)
+      setRegisterSuccess(`User registered successfully! A welcome email with login credentials has been sent to ${savedEmail}.`)
       fetchUsersAndRoles()
     } catch (err) {
       setFormError(err.response?.data?.error || 'Failed to register user')
@@ -150,15 +151,15 @@ const AdminUsers = () => {
       <div className={styles.card}>
         <div className={styles.cardHeader}>
           <div>
-            <h2>👥 User Management</h2>
+            <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Users size={22} /> User Management</h2>
             <p>Manage all system users and their roles</p>
           </div>
           <div style={{ display: 'flex', gap: '1rem' }}>
-            <button className={styles.btnPrimary} onClick={() => { setShowRegisterForm(!showRegisterForm); setFieldErrors({}); setFormError(null) }}>
-              {showRegisterForm ? '✕ Cancel' : '+ Register New User'}
+            <button className={styles.btnPrimary} onClick={() => { setShowRegisterForm(!showRegisterForm); setFieldErrors({}); setFormError(null) }} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              {showRegisterForm ? <><X size={16} /> Cancel</> : <><Plus size={16} /> Register New User</>}
             </button>
-            <button className={styles.btnOutline} onClick={fetchUsersAndRoles}>
-              ↺ Refresh
+            <button className={styles.btnOutline} onClick={fetchUsersAndRoles} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+              <RefreshCw size={15} /> Refresh
             </button>
           </div>
         </div>
@@ -166,7 +167,8 @@ const AdminUsers = () => {
         {error && <div className={`${styles.alert} ${styles.alertError}`}>{error}</div>}
         {registerSuccess && (
           <div className={`${styles.alert} ${styles.alertSuccess}`} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            {registerSuccess}
+            <CheckCircle2 size={18} style={{ flexShrink: 0 }} />
+            <span>{registerSuccess}</span>
           </div>
         )}
 
@@ -174,17 +176,17 @@ const AdminUsers = () => {
           <div style={{ background: 'linear-gradient(135deg, #0f172a, #1e293b)', marginBottom: '2rem', border: '1px solid rgba(99,102,241,0.3)', borderRadius: '16px', padding: '2rem' }}>
             {/* Form Header */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
-              <div style={{ width: 44, height: 44, borderRadius: '12px', background: 'linear-gradient(135deg, #6366f1, #38bdf8)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem', flexShrink: 0 }}>👤</div>
+              <div style={{ width: 44, height: 44, borderRadius: '12px', background: 'linear-gradient(135deg, #6366f1, #38bdf8)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}><User size={22} /></div>
               <div>
                 <h3 style={{ margin: 0, color: '#f8fafc', fontSize: '1.1rem', fontWeight: 700 }}>Register New User</h3>
-                <p style={{ margin: 0, color: '#64748b', fontSize: '0.82rem' }}>📬 A welcome email with credentials is sent automatically after registration</p>
+                <p style={{ margin: 0, color: '#64748b', fontSize: '0.82rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}><MailCheck size={14} /> A welcome email with credentials is sent automatically after registration</p>
               </div>
             </div>
 
             {/* Server-side error */}
             {formError && (
-              <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: '10px', padding: '1rem', marginBottom: '1.5rem', color: '#fca5a5', fontSize: '0.9rem' }}>
-                ❌ {formError}
+              <div style={{ background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.4)', borderRadius: '10px', padding: '1rem', marginBottom: '1.5rem', color: '#fca5a5', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <XCircle size={18} style={{ flexShrink: 0 }} /> <span>{formError}</span>
               </div>
             )}
 
@@ -204,7 +206,7 @@ const AdminUsers = () => {
                     placeholder="e.g. Abebe Kebede"
                     style={inputCss('full_name')}
                   />
-                  {fieldErrors.full_name && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0' }}>{fieldErrors.full_name}</p>}
+                  {fieldErrors.full_name && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><AlertTriangle size={13} /> {fieldErrors.full_name}</p>}
                 </div>
 
                 {/* Email */}
@@ -220,7 +222,7 @@ const AdminUsers = () => {
                     placeholder="e.g. abebe@injibara.edu.et"
                     style={inputCss('email')}
                   />
-                  {fieldErrors.email && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0' }}>{fieldErrors.email}</p>}
+                  {fieldErrors.email && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><AlertTriangle size={13} /> {fieldErrors.email}</p>}
                 </div>
 
                 {/* Phone */}
@@ -236,7 +238,7 @@ const AdminUsers = () => {
                     placeholder="e.g. +251911223344"
                     style={inputCss('phone')}
                   />
-                  {fieldErrors.phone && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0' }}>{fieldErrors.phone}</p>}
+                  {fieldErrors.phone && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><AlertTriangle size={13} /> {fieldErrors.phone}</p>}
                 </div>
 
                 {/* Role */}
@@ -257,7 +259,7 @@ const AdminUsers = () => {
                       </option>
                     ))}
                   </select>
-                  {fieldErrors.role_id && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0' }}>{fieldErrors.role_id}</p>}
+                  {fieldErrors.role_id && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><AlertTriangle size={13} /> {fieldErrors.role_id}</p>}
                 </div>
 
                 {/* Password */}
@@ -278,20 +280,20 @@ const AdminUsers = () => {
                       type="button"
                       onClick={() => setShowPassword(p => !p)}
                       title={showPassword ? 'Hide password' : 'Show password'}
-                      style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', fontSize: '1.1rem', padding: 0, lineHeight: 1 }}
+                      style={{ position: 'absolute', right: '0.75rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#64748b', display: 'inline-flex', alignItems: 'center', padding: 0, lineHeight: 1 }}
                     >
-                      {showPassword ? '🙈' : '👁'}
+                      {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                     </button>
                   </div>
-                  {fieldErrors.password && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0' }}>{fieldErrors.password}</p>}
-                  <p style={{ color: '#475569', fontSize: '0.75rem', marginTop: '0.4rem' }}>📧 This password will be sent to the user's email automatically.</p>
+                  {fieldErrors.password && <p style={{ color: '#f87171', fontSize: '0.78rem', margin: '0.3rem 0 0', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><AlertTriangle size={13} /> {fieldErrors.password}</p>}
+                  <p style={{ color: '#475569', fontSize: '0.75rem', marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.3rem' }}><Mail size={13} /> This password will be sent to the user's email automatically.</p>
                 </div>
 
               </div>
 
               {/* Info Banner */}
               <div style={{ background: 'rgba(56,189,248,0.07)', border: '1px solid rgba(56,189,248,0.2)', borderRadius: '10px', padding: '0.85rem 1.1rem', marginTop: '1.5rem', display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
-                <span style={{ fontSize: '1.3rem', lineHeight: 1 }}>📬</span>
+                <MailCheck size={20} color="#38bdf8" style={{ flexShrink: 0, marginTop: '2px' }} />
                 <p style={{ margin: 0, color: '#7dd3fc', fontSize: '0.85rem', lineHeight: 1.6 }}>
                   After clicking <strong>"Register & Send Email"</strong>, the user will <strong>immediately receive an email</strong> with their <strong>email, password, role, and login link</strong>. Please make sure the email address is correct before submitting.
                 </p>
@@ -311,7 +313,7 @@ const AdminUsers = () => {
                   disabled={submitting}
                   style={{ padding: '0.75rem 2rem', borderRadius: '10px', border: 'none', background: submitting ? '#334155' : 'linear-gradient(135deg, #6366f1, #38bdf8)', color: '#fff', cursor: submitting ? 'not-allowed' : 'pointer', fontWeight: 700, fontSize: '0.92rem', display: 'flex', alignItems: 'center', gap: '0.5rem', transition: 'opacity 0.2s' }}
                 >
-                  {submitting ? '⏳ Sending...' : '✅ Register & Send Email'}
+                  {submitting ? <><Loader2 size={16} /> Sending...</> : <><CheckCircle2 size={16} /> Register & Send Email</>}
                 </button>
               </div>
             </form>
