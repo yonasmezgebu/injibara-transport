@@ -8,7 +8,9 @@ const {
     getVehicleMaintenance,
     getVehicleFuelLogs,
     uploadVehicleDocument,
-    getVehicleDocuments
+    getVehicleDocuments,
+    submitVehicleReport,
+    getVehicleReports
 } = require('../controllers/vehicleController');
 const { authenticate, authorize } = require('../middleware/auth');
 const { validateVehicle, validateIdParam } = require('../middleware/validation');
@@ -19,6 +21,10 @@ const router = express.Router();
 
 // Authenticated routes (all authenticated users can view vehicles)
 router.use(authenticate);
+
+// Vehicle condition reports (MUST be declared BEFORE /:id)
+router.get('/reports', authorize('driver', 'fleet_officer', 'transport_manager', 'university_admin'), getVehicleReports);
+router.post('/report', authorize('driver'), apiLimiter, submitVehicleReport);
 
 router.get('/', getAllVehicles);
 router.get('/:id', validateIdParam, getVehicleById);
