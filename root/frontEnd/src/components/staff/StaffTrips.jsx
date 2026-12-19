@@ -1,16 +1,35 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../../services/api'
+
+const formatDate = (value) => (value ? String(value).split('T')[0] : '—')
 
 const StaffTrips = () => {
   const [trips, setTrips] = useState([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState({ route: '', date: '' })
 
+  const fetchTrips = useCallback(async () => {
+    try {
+      const params = new URLSearchParams()
+      if (search.date) params.append('date', search.date)
+      if (search.route) params.append('route', search.route)
+      
+      const response = await api.get(`/trips?${params}`)
+      setTrips(Array.isArray(response.data) ? response.data : [])
+    } catch (error) {
+      console.error('Failed to fetch trips:', error)
+    } finally {
+      setLoading(false)
+    }
+  }, [search])
+
   useEffect(() => {
     fetchTrips()
+  }, [fetchTrips])
 
-    // Real-time location updates via SSE
+  useEffect(() => {
+    // Real-time location & trip updates via SSE (opened once)
     const url = api.defaults.baseURL + '/trips/live-updates';
     const eventSource = new EventSource(url);
     
@@ -22,28 +41,18 @@ const StaffTrips = () => {
             trip.trip_id === data.trip_id ? { ...trip, current_location: data.current_location } : trip
           ));
         }
+        if (data.type === 'trip_update' && data.trip) {
+          setTrips(prevTrips => prevTrips.map(trip =>
+            trip.trip_id === data.trip.trip_id ? { ...trip, ...data.trip } : trip
+          ));
+        }
       } catch (err) {
         console.error('SSE parsing error', err);
       }
     };
 
     return () => eventSource.close();
-  }, [search])
-
-  const fetchTrips = async () => {
-    try {
-      const params = new URLSearchParams()
-      if (search.date) params.append('date', search.date)
-      if (search.route) params.append('route', search.route)
-      
-      const response = await api.get(`/trips?${params}`)
-      setTrips(response.data)
-    } catch (error) {
-      console.error('Failed to fetch trips:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
+  }, [])
 
   const getStatusClass = (status) => {
     const classes = {
@@ -111,7 +120,7 @@ const StaffTrips = () => {
           <tbody>
             {trips.map((trip) => (
               <tr key={trip.trip_id} className="fade-row">
-                <td>{trip.trip_date}</td>
+                <td>{formatDate(trip.trip_date)}</td>
                 <td>{trip.trip_time}</td>
                 <td>{trip.route}</td>
                 <td>{trip.driver_name || 'TBA'}</td>
@@ -153,6 +162,15 @@ const StaffTrips = () => {
                       aria-label={`Rate trip to ${trip.route}`}
                     >
                       Rate Trip
+                    </Link>
+                  )}
+                  {trip.status === 'completed' && trip.rating && (
+                    <Link
+                      to={`/feedback/new?tripId=${trip.trip_id}`}
+                      className="btn btn-sm btn-outline"
+                      aria-label={`Edit or delete feedback for ${trip.route}`}
+                    >
+                      Edit / Delete
                     </Link>
                   )}
                   {trip.status === 'scheduled' && (
