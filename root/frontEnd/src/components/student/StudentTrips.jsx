@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { Calendar, Clock, UserCheck, Bus, MapPin, BarChart3, Star, Lightbulb, Circle } from 'lucide-react'
 import api from '../../services/api'
 
 const formatDate = (value) => {
@@ -71,11 +72,11 @@ const StudentTrips = () => {
   const getOccupancyStatus = (trip) => {
     const capacity = Number(trip.capacity) || 0
     const expected = Number(trip.expected_passenger_count) || 0
-    if (capacity <= 0) return { text: '🟢 Available', class: 'success' }
+    if (capacity <= 0) return { text: 'Available', color: '#16a34a', class: 'success' }
     const ratio = (expected / capacity) * 100
-    if (ratio < 60) return { text: `🟢 Available (${expected}/${capacity})`, class: 'success' }
-    if (ratio < 90) return { text: `🟡 Limited Seats (${expected}/${capacity})`, class: 'warning' }
-    return { text: `🔴 Full (${expected}/${capacity})`, class: 'danger' }
+    if (ratio < 60) return { text: `Available (${expected}/${capacity})`, color: '#16a34a', class: 'success' }
+    if (ratio < 90) return { text: `Limited Seats (${expected}/${capacity})`, color: '#d97706', class: 'warning' }
+    return { text: `Full (${expected}/${capacity})`, color: '#dc2626', class: 'danger' }
   }
 
   if (loading) return <div className="loading-spinner">Loading schedule...</div>
@@ -124,24 +125,29 @@ const StudentTrips = () => {
             <div key={trip.trip_id} className="card">
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', gap: '0.5rem', flexWrap: 'wrap' }}>
                 <h3 style={{ margin: 0 }}>{trip.route}</h3>
-                <span className={`badge badge-${occupancy.class}`}>{occupancy.text}</span>
+                <span className={`badge badge-${occupancy.class}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                  <Circle size={8} fill={occupancy.color} color={occupancy.color} />
+                  {occupancy.text}
+                </span>
               </div>
               <hr style={{ margin: '0.5rem 0' }} />
-              <p><strong>📅 Date:</strong> {formatDate(trip.trip_date)}</p>
-              <p><strong>⏰ Time:</strong> {trip.trip_time}</p>
-              <p><strong>👨‍✈️ Driver:</strong> {trip.driver_name || 'TBA'}</p>
-              <p><strong>🚍 Vehicle:</strong> {trip.registration_number || 'TBA'}</p>
-              <p><strong>📍 Location:</strong> {trip.current_location ? <span className="badge badge-info">{trip.current_location}</span> : '—'}</p>
-              <p><strong>📊 Status:</strong> <span className={`badge ${getStatusClass(trip.status)}`}>{trip.status}</span></p>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Calendar size={15} /> Date:</strong> {formatDate(trip.trip_date)}</p>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Clock size={15} /> Time:</strong> {trip.trip_time}</p>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><UserCheck size={15} /> Driver:</strong> {trip.driver_name || 'TBA'}</p>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Bus size={15} /> Vehicle:</strong> {trip.registration_number || 'TBA'}</p>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><MapPin size={15} /> Location:</strong> {trip.current_location ? <span className="badge badge-info">{trip.current_location}</span> : '—'}</p>
+              <p style={{ display: 'flex', alignItems: 'center', gap: '6px' }}><strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><BarChart3 size={15} /> Status:</strong> <span className={`badge ${getStatusClass(trip.status)}`}>{trip.status}</span></p>
 
               {trip.status === 'completed' && (
                 <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid #e5e7eb' }}>
                   {trip.rating ? (
                     <>
-                      <p style={{ margin: '0 0 0.25rem' }}>
-                        <strong>Your Rating:</strong>{' '}
-                        <span style={{ color: '#ff9800' }}>
-                          {'★'.repeat(trip.rating)}{'☆'.repeat(5 - trip.rating)}
+                      <p style={{ margin: '0 0 0.25rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <strong>Your Rating:</strong>
+                        <span style={{ color: '#ff9800', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                          {[...Array(5)].map((_, idx) => (
+                            <Star key={idx} size={14} fill={idx < trip.rating ? 'currentColor' : 'none'} color={idx < trip.rating ? '#ff9800' : '#cbd5e1'} />
+                          ))}
                         </span>
                       </p>
                       {trip.comment && (
@@ -161,9 +167,9 @@ const StudentTrips = () => {
                     <Link
                       to={`/student-feedback?tripId=${trip.trip_id}`}
                       className="btn btn-sm btn-primary"
-                      style={{ width: '100%', textAlign: 'center', display: 'block' }}
+                      style={{ width: '100%', textAlign: 'center', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}
                     >
-                      ⭐ Rate This Trip
+                      <Star size={15} fill="currentColor" /> Rate This Trip
                     </Link>
                   )}
                 </div>
@@ -178,11 +184,14 @@ const StudentTrips = () => {
         )}
       </div>
 
-      <div className="alert alert-info" style={{ marginTop: '1rem' }}>
-        <strong>💡 Tip:</strong> Check occupancy status before heading to the bus stop.
-        🟢 Available = Plenty of seats &nbsp;&nbsp;|&nbsp;&nbsp;
-        🟡 Limited = Few seats left &nbsp;&nbsp;|&nbsp;&nbsp;
-        🔴 Full = Bus is full
+      <div className="alert alert-info" style={{ marginTop: '1rem', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}><Lightbulb size={16} /> Tip:</strong>
+        <span>Check occupancy status before heading to the bus stop.</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Circle size={10} fill="#16a34a" color="#16a34a" /> Available = Plenty of seats</span>
+        <span>|</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Circle size={10} fill="#d97706" color="#d97706" /> Limited = Few seats left</span>
+        <span>|</span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}><Circle size={10} fill="#dc2626" color="#dc2626" /> Full = Bus is full</span>
       </div>
     </div>
   )
