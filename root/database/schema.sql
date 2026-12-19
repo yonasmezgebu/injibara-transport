@@ -150,11 +150,11 @@ CREATE TABLE IF NOT EXISTS feedback (
     user_id INT NOT NULL,
     trip_id INT NOT NULL,
     rating INT NOT NULL,
-    comment TEXT,
+    comment TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci,
     submitted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
     FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE
-);
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS notifications (
     notification_id INT PRIMARY KEY AUTO_INCREMENT,
