@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { ScrollText, RefreshCw } from 'lucide-react'
 import api from '../../services/api'
 import LoadingSpinner from '../common/LoadingSpinner'
 import styles from '../../styles/AdminDashboard.module.css'
@@ -32,20 +33,21 @@ const AdminAuditLog = () => {
     <div className={styles.adminContainer}>
       <div className={styles.cardHeader} style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>📜 System Audit Logs</h2>
-          <p style={{ color: '#94a3b8', margin: 0, marginTop: '0.2rem' }}>Track and review system activities and changes</p>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}><ScrollText size={22} /> System Audit Logs</h2>
+          <p style={{ color: '#475569', margin: 0, marginTop: '0.2rem' }}>Track and review system activities and changes</p>
         </div>
         <button 
           onClick={fetchLogs} 
           disabled={loading}
           className={styles.btnOutline}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}
         >
-          {loading ? '↻ Loading...' : '↻ Refresh Logs'}
+          <RefreshCw size={15} /> {loading ? 'Loading...' : 'Refresh Logs'}
         </button>
       </div>
 
       {error && (
-        <div style={{ padding: '1rem', background: 'rgba(239,68,68,0.1)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', marginBottom: '1.5rem' }}>
+        <div style={{ padding: '1rem', background: '#fef2f2', color: '#991b1b', border: '1px solid #fecaca', borderRadius: '10px', marginBottom: '1.5rem', fontWeight: 500 }}>
           {error}
         </div>
       )}
@@ -71,32 +73,32 @@ const AdminAuditLog = () => {
                     {log.user_name ? (
                       <div>
                         <strong>{log.user_name}</strong>
-                        <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{log.user_email}</div>
+                        <div style={{ fontSize: '0.8rem', color: '#475569' }}>{log.user_email}</div>
                       </div>
                     ) : (
-                      <span style={{ color: '#64748b', fontStyle: 'italic' }}>System</span>
+                      <span style={{ color: '#475569', fontStyle: 'italic' }}>System</span>
                     )}
                   </td>
                   <td>
                     <span className={styles.badge} style={{ 
-                      background: log.action.includes('delete') || log.action.includes('reject') ? 'rgba(239,68,68,0.1)' : 
-                                  log.action.includes('create') || log.action.includes('approve') ? 'rgba(16,185,129,0.1)' : 
-                                  'rgba(56,189,248,0.1)',
-                      color: log.action.includes('delete') || log.action.includes('reject') ? '#f87171' : 
-                             log.action.includes('create') || log.action.includes('approve') ? '#34d399' : 
-                             '#38bdf8'
+                      background: log.action.toLowerCase().includes('delete') || log.action.toLowerCase().includes('reject') ? '#fee2e2' : 
+                                  log.action.toLowerCase().includes('create') || log.action.toLowerCase().includes('approve') ? '#dcfce7' : 
+                                  '#dbeafe',
+                      color: log.action.toLowerCase().includes('delete') || log.action.toLowerCase().includes('reject') ? '#991b1b' : 
+                             log.action.toLowerCase().includes('create') || log.action.toLowerCase().includes('approve') ? '#166534' : 
+                             '#1e40af'
                     }}>
                       {log.action}
                     </span>
                   </td>
                   <td>{log.entity_type || 'N/A'}</td>
                   <td>{log.entity_id || 'N/A'}</td>
-                  <td style={{ color: '#64748b' }}>{log.ip_address || 'Unknown'}</td>
+                  <td style={{ color: '#475569' }}>{log.ip_address || 'Unknown'}</td>
                 </tr>
               ))}
               {logs.length === 0 && !loading && (
                 <tr>
-                  <td colSpan="6" style={{ textAlign: 'center', padding: '20px', color: '#64748b' }}>
+                  <td colSpan="6" style={{ textAlign: 'center', padding: '20px', color: '#475569' }}>
                     No audit logs found
                   </td>
                 </tr>
