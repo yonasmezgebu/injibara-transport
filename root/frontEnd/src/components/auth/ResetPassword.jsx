@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Link, useSearchParams, useNavigate } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import api from '../../services/api'
 
 const ResetPassword = () => {
@@ -248,8 +249,8 @@ const ResetPassword = () => {
           </form>
           
           <div className="reset-footer">
-            <Link to="/login" className="back-link">
-              ← Back to Login
+            <Link to="/login" className="back-link" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <ArrowLeft size={15} /> Back to Login
             </Link>
           </div>
         </div>
