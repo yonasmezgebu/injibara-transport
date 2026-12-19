@@ -1,5 +1,17 @@
 const pool = require('../config/database');
 
+// Ensure feedback.comment supports full UTF-8 (utf8mb4, including emojis & Amharic/Unicode)
+const ensureFeedbackUtf8mb4 = async () => {
+    try {
+        await pool.query(
+            'ALTER TABLE feedback MODIFY COLUMN comment TEXT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL'
+        );
+    } catch (err) {
+        console.error('ensureFeedbackUtf8mb4 warning:', err.message);
+    }
+};
+ensureFeedbackUtf8mb4();
+
 // Helper: recalculate and persist a driver's average rating for all drivers assigned to a trip
 const recalcDriverRatingForTrip = async (tripId) => {
     await pool.query(`
