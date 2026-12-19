@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { CheckCircle2, RefreshCw, Pencil, Plus, ArrowLeft, AlertTriangle, Info, Save } from 'lucide-react'
 import api from '../../services/api'
 
 const TripForm = () => {
@@ -35,7 +36,7 @@ const TripForm = () => {
     max_occurrences: ''
   })
 
-  // Format DB date string → YYYY-MM-DD for <input type="date">
+  // Format DB date string to YYYY-MM-DD for <input type="date">
   const formatDateForInput = (dateStr) => {
     if (!dateStr) return ''
     const d = new Date(dateStr)
@@ -43,7 +44,7 @@ const TripForm = () => {
     return d.toISOString().split('T')[0]
   }
 
-  // Format DB time string → HH:MM for <input type="time">
+  // Format DB time string to HH:MM for <input type="time">
   const formatTimeForInput = (timeStr) => {
     if (!timeStr) return ''
     return String(timeStr).substring(0, 5)
@@ -112,7 +113,7 @@ const TripForm = () => {
     try {
       if (isEditing) {
         await api.put(`/trips/${id}`, formData)
-        setSuccess('✅ Trip updated successfully! Redirecting...')
+        setSuccess('Trip updated successfully! Redirecting...')
         setTimeout(() => navigate('/trips'), 1200)
       } else {
         if (isRecurring) {
@@ -145,7 +146,7 @@ const TripForm = () => {
   if (fetchingTrip) {
     return (
       <div className="card" style={{ textAlign: 'center', padding: '3rem' }}>
-        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>🔄</div>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: '#3b82f6' }}><RefreshCw size={32} /></div>
         <p style={{ color: '#475569' }}>Loading trip details...</p>
       </div>
     )
@@ -155,8 +156,8 @@ const TripForm = () => {
     <div className="card">
       <div className="card-header" style={{ borderBottom: '2px solid #e2e8f0', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
         <div>
-          <h2 style={{ margin: 0, color: '#1e293b' }}>
-            {isEditing ? '✏️ Edit Trip' : '➕ Create New Trip'}
+          <h2 style={{ margin: 0, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            {isEditing ? <><Pencil size={20} /> Edit Trip</> : <><Plus size={20} /> Create New Trip</>}
           </h2>
           {isEditing && (
             <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.9rem' }}>
@@ -168,23 +169,24 @@ const TripForm = () => {
           type="button"
           className="btn btn-outline"
           onClick={() => navigate('/trips')}
-          style={{ marginLeft: 'auto' }}
+          style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
         >
-          ← Back to Trips
+          <ArrowLeft size={16} /> Back to Trips
         </button>
       </div>
 
       {error && (
-        <div className="alert alert-danger" style={{ marginBottom: '1.5rem', borderRadius: '8px', padding: '0.85rem 1rem' }}>
-          ⚠️ {error}
+        <div className="alert alert-danger" style={{ marginBottom: '1.5rem', borderRadius: '8px', padding: '0.85rem 1rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <AlertTriangle size={16} style={{ flexShrink: 0 }} /> <span>{error}</span>
         </div>
       )}
       {success && (
         <div style={{
           background: '#f0fdf4', border: '1px solid #86efac', borderRadius: '8px',
-          padding: '0.85rem 1rem', marginBottom: '1.5rem', color: '#166534', fontWeight: '600'
+          padding: '0.85rem 1rem', marginBottom: '1.5rem', color: '#166534', fontWeight: '600',
+          display: 'flex', alignItems: 'center', gap: '8px'
         }}>
-          {success}
+          <CheckCircle2 size={18} style={{ flexShrink: 0 }} /> <span>{success}</span>
         </div>
       )}
 
@@ -386,9 +388,10 @@ const TripForm = () => {
         {isEditing && (
           <div style={{
             background: '#fff7ed', border: '1px solid #fed7aa', borderRadius: '8px',
-            padding: '0.85rem 1rem', marginBottom: '1rem', color: '#9a3412', fontSize: '0.875rem'
+            padding: '0.85rem 1rem', marginBottom: '1rem', color: '#9a3412', fontSize: '0.875rem',
+            display: 'flex', alignItems: 'center', gap: '8px'
           }}>
-            ℹ️ Updating this trip will immediately refresh the Trip List and Fleet Dashboard for all users via real-time sync.
+            <Info size={16} style={{ flexShrink: 0 }} /> <span>Updating this trip will immediately refresh the Trip List and Fleet Dashboard for all users via real-time sync.</span>
           </div>
         )}
 
@@ -396,10 +399,10 @@ const TripForm = () => {
           <button type="button" className="btn btn-outline" onClick={() => navigate('/trips')}>
             Cancel
           </button>
-          <button type="submit" className="btn btn-primary" disabled={loading}>
+          <button type="submit" className="btn btn-primary" disabled={loading} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             {loading
               ? (isEditing ? 'Updating...' : 'Creating...')
-              : (isEditing ? '💾 Save Changes' : '✅ Create Trip')}
+              : (isEditing ? <><Save size={16} /> Save Changes</> : <><CheckCircle2 size={16} /> Create Trip</>)}
           </button>
         </div>
       </form>
