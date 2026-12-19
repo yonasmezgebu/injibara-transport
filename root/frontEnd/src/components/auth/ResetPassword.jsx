@@ -1,9 +1,15 @@
 import React, { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams, useNavigate } from 'react-router-dom'
 import api from '../../services/api'
 
 const ResetPassword = () => {
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const resetToken = searchParams.get('token')
+
   const [email, setEmail] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -15,11 +21,27 @@ const ResetPassword = () => {
     setMessage('')
     
     try {
-      await api.post('/auth/reset-password', { email })
-      setMessage('Password reset link has been sent to your email address.')
-      setEmail('')
+      if (resetToken) {
+        if (newPassword.length < 6) {
+          setError('Password must be at least 6 characters')
+          setLoading(false)
+          return
+        }
+        if (newPassword !== confirmPassword) {
+          setError('Passwords do not match')
+          setLoading(false)
+          return
+        }
+        await api.post('/auth/reset-password/confirm', { token: resetToken, newPassword })
+        setMessage('Password reset successfully! Redirecting to login...')
+        setTimeout(() => navigate('/login', { state: { message: 'Password reset successful! You can now sign in.' } }), 1500)
+      } else {
+        await api.post('/auth/reset-password', { email })
+        setMessage('Password reset link has been sent to your email address.')
+        setEmail('')
+      }
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to send reset link. Please try again.')
+      setError(err.response?.data?.error || 'Failed to process request. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -164,33 +186,64 @@ const ResetPassword = () => {
       <div className="reset-container">
         <div className="reset-card">
           <div className="reset-header">
-            <h2>Reset Password</h2>
-            <p>Enter your email to receive a reset link</p>
+            <h2>{resetToken ? 'Set New Password' : 'Reset Password'}</h2>
+            <p>{resetToken ? 'Enter your new password below' : 'Enter your email to receive a reset link'}</p>
           </div>
           
           {message && <div className="alert alert-success">{message}</div>}
           {error && <div className="alert alert-error">{error}</div>}
           
           <form onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label">Email Address</label>
-              <input
-                type="email"
-                className="form-input"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                placeholder="Enter your registered email"
-                autoComplete="email"
-              />
-            </div>
+            {resetToken ? (
+              <>
+                <div className="form-group">
+                  <label className="form-label">New Password</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    placeholder="Enter new password"
+                    autoComplete="new-password"
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Confirm New Password</label>
+                  <input
+                    type="password"
+                    className="form-input"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                    minLength={6}
+                    placeholder="Confirm new password"
+                    autoComplete="new-password"
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="form-group">
+                <label className="form-label">Email Address</label>
+                <input
+                  type="email"
+                  className="form-input"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  placeholder="Enter your registered email"
+                  autoComplete="email"
+                />
+              </div>
+            )}
             
             <button 
               type="submit"
               className="btn-primary"
               disabled={loading}
             >
-              {loading ? 'Sending...' : 'Send Reset Link'}
+              {loading ? (resetToken ? 'Resetting...' : 'Sending...') : (resetToken ? 'Reset Password' : 'Send Reset Link')}
             </button>
           </form>
           
