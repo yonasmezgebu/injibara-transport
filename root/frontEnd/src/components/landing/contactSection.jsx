@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { Heart, MapPin } from 'lucide-react'
 import api from '../../services/api'
 import styles from '../../styles/ContactSection.module.css'
 
@@ -189,7 +190,7 @@ const ContactSection = () => {
           </p>
           <div className={styles.titleDecoration}>
             <div className={styles.decorationLine}></div>
-            <div className={styles.decorationHeart}>❤️</div>
+            <div className={styles.decorationHeart} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Heart size={18} fill="currentColor" /></div>
             <div className={styles.decorationLine}></div>
           </div>
         </div>
@@ -371,7 +372,7 @@ const ContactSection = () => {
               zIndex: 10,
               pointerEvents: 'none',
             }}>
-              <span style={{ color: '#ef4444', fontSize: '1.1rem' }}>📍</span>
+              <span style={{ color: '#ef4444', display: 'inline-flex', alignItems: 'center' }}><MapPin size={18} /></span>
               <div>
                 <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#1e293b', lineHeight: 1.2 }}>
                   Injibara University
