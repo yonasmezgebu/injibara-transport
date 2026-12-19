@@ -7,49 +7,68 @@ import { ThemeProvider } from './contexts/ThemeContext'
 import Login from './components/auth/Login'
 import ResetPassword from './components/auth/ResetPassword'
 import Register from './components/auth/Register'
-import LandingPage from './components/landing/LandingPage'
+import LandingPage from './components/landing/landingPage'
 import Navbar from './components/common/Navbar'
 import Sidebar from './components/common/Sidebar'
 import LoadingSpinner from './components/common/LoadingSpinner'
+import ErrorBoundary from './components/common/ErrorBoundary'
 import AboutPage from './components/landing/pages/AboutPage'
 import ServicesPage from './components/landing/pages/ServicesPage'
 import FeaturesPage from './components/landing/pages/FeaturesPage'
 import ContactPage from './components/landing/pages/ContactPage'
 import DocumentationPage from './components/landing/pages/DocumentationPage'
+import AdminDashboardMain from './components/admin/AdminDashboardMain'
 
+// Retry dynamic imports cleanly if Vite re-optimized deps or a chunk is stale
+const lazyWithRetry = (importer, key) =>
+  React.lazy(async () => {
+    const storageKey = `lazy_retry_${key}`
+    try {
+      const mod = await importer()
+      sessionStorage.removeItem(storageKey)
+      return mod
+    } catch (error) {
+      if (!sessionStorage.getItem(storageKey)) {
+        sessionStorage.setItem(storageKey, '1')
+        window.location.reload()
+        return new Promise(() => {})
+      }
+      sessionStorage.removeItem(storageKey)
+      throw error
+    }
+  })
 
 // Lazy load components
-const TripList = React.lazy(() => import('./components/transport-manager/TripList'))
-const TripForm = React.lazy(() => import('./components/transport-manager/TripForm'))
-const DriverList = React.lazy(() => import('./components/transport-manager/DriverList'))
-const DriverForm = React.lazy(() => import('./components/transport-manager/DriverForm'))
-const RequestList = React.lazy(() => import('./components/transport-manager/RequestList'))
-const Reports = React.lazy(() => import('./components/transport-manager/Reports'));
-const DriverPerformance = React.lazy(() => import('./components/transport-manager/DriverPerformance'))
+const TripList = lazyWithRetry(() => import('./components/transport-manager/TripList'), 'TripList')
+const TripForm = lazyWithRetry(() => import('./components/transport-manager/TripForm'), 'TripForm')
+const DriverList = lazyWithRetry(() => import('./components/transport-manager/DriverList'), 'DriverList')
+const DriverForm = lazyWithRetry(() => import('./components/transport-manager/DriverForm'), 'DriverForm')
+const RequestList = lazyWithRetry(() => import('./components/transport-manager/RequestList'), 'RequestList')
+const Reports = lazyWithRetry(() => import('./components/transport-manager/Reports'), 'Reports')
+const DriverPerformance = lazyWithRetry(() => import('./components/transport-manager/DriverPerformance'), 'DriverPerformance')
 
-const VehicleList = React.lazy(() => import('./components/fleet-officer/VehicleList'))
-const VehicleForm = React.lazy(() => import('./components/fleet-officer/VehicleForm'))
-const FuelLogForm = React.lazy(() => import('./components/fleet-officer/FuelLogForm'))
-const MaintenanceForm = React.lazy(() => import('./components/fleet-officer/MaintenanceForm'))
-const DocumentUpload = React.lazy(() => import('./components/fleet-officer/DocumentUpload'))
+const VehicleList = lazyWithRetry(() => import('./components/fleet-officer/VehicleList'), 'VehicleList')
+const VehicleForm = lazyWithRetry(() => import('./components/fleet-officer/VehicleForm'), 'VehicleForm')
+const FuelLogForm = lazyWithRetry(() => import('./components/fleet-officer/FuelLogForm'), 'FuelLogForm')
+const MaintenanceForm = lazyWithRetry(() => import('./components/fleet-officer/MaintenanceForm'), 'MaintenanceForm')
+const DocumentUpload = lazyWithRetry(() => import('./components/fleet-officer/DocumentUpload'), 'DocumentUpload')
 
-const DriverTrips = React.lazy(() => import('./components/driver/DriverTrips'))
-const IncidentForm = React.lazy(() => import('./components/driver/IncidentForm'))
-const VehicleReport = React.lazy(() => import('./components/driver/VehicleReport'))
+const DriverTrips = lazyWithRetry(() => import('./components/driver/DriverTrips'), 'DriverTrips')
+const IncidentForm = lazyWithRetry(() => import('./components/driver/IncidentForm'), 'IncidentForm')
+const VehicleReport = lazyWithRetry(() => import('./components/driver/VehicleReport'), 'VehicleReport')
 
-const StaffTrips = React.lazy(() => import('./components/staff/StaffTrips'))
-const RequestForm = React.lazy(() => import('./components/staff/RequestForm'))
-const FeedbackForm = React.lazy(() => import('./components/staff/FeedbackForm'))
+const StaffTrips = lazyWithRetry(() => import('./components/staff/StaffTrips'), 'StaffTrips')
+const RequestForm = lazyWithRetry(() => import('./components/staff/RequestForm'), 'RequestForm')
+const FeedbackForm = lazyWithRetry(() => import('./components/staff/FeedbackForm'), 'FeedbackForm')
 
-const StudentTrips = React.lazy(() => import('./components/student/StudentTrips'))
-const StudentFeedback = React.lazy(() => import('./components/student/StudentFeedback'))
+const StudentTrips = lazyWithRetry(() => import('./components/student/StudentTrips'), 'StudentTrips')
+const StudentFeedback = lazyWithRetry(() => import('./components/student/StudentFeedback'), 'StudentFeedback')
 
-const GateSchedule = React.lazy(() => import('./components/gate-guard/GateSchedule'))
+const GateSchedule = lazyWithRetry(() => import('./components/gate-guard/GateSchedule'), 'GateSchedule')
 
-const AdminDashboardMain = React.lazy(() => import('./components/admin/AdminDashboardMain'))
-const AdminReports = React.lazy(() => import('./components/admin/AdminReports'))
-const AdminUsers = React.lazy(() => import('./components/admin/AdminUsers'))
-const AdminAuditLog = React.lazy(() => import('./components/admin/AdminAuditLog'))
+const AdminReports = lazyWithRetry(() => import('./components/admin/AdminReports'), 'AdminReports')
+const AdminUsers = lazyWithRetry(() => import('./components/admin/AdminUsers'), 'AdminUsers')
+const AdminAuditLog = lazyWithRetry(() => import('./components/admin/AdminAuditLog'), 'AdminAuditLog')
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
   const { user, isAuthenticated, loading } = useAuth()
@@ -80,9 +99,11 @@ const AppLayout = ({ children }) => {
       <div className="main-container">
         <Sidebar />
         <main className="content">
-          <React.Suspense fallback={<LoadingSpinner />}>
-            {children}
-          </React.Suspense>
+          <ErrorBoundary>
+            <React.Suspense fallback={<LoadingSpinner />}>
+              {children}
+            </React.Suspense>
+          </ErrorBoundary>
         </main>
       </div>
     </div>
@@ -185,15 +206,15 @@ function AppRoutes() {
         </ProtectedRoute>
       } />
       
-      /* Fleet Officer Routes */
-<Route path="/driver-performance" element={
-  <ProtectedRoute allowedRoles={['transport_manager']}>
-    <AppLayout>
-      <DriverPerformance />
-    </AppLayout>
-  </ProtectedRoute>
-} />
-/* Fleet Officer Routes */
+      {/* Driver Performance Route */}
+      <Route path="/driver-performance" element={
+        <ProtectedRoute allowedRoles={['transport_manager']}>
+          <AppLayout>
+            <DriverPerformance />
+          </AppLayout>
+        </ProtectedRoute>
+      } />
+      {/* Fleet Officer Routes */}
       <Route path="/vehicles" element={
         <ProtectedRoute allowedRoles={['fleet_officer', 'transport_manager']}>
           <AppLayout>
