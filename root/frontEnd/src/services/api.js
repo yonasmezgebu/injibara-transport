@@ -8,11 +8,11 @@ const api = axios.create({
   }
 })
 
-// Request interceptor - add token to every request
+// Request interceptor - add token from localStorage or sessionStorage to every request
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token')
-    if (token) {
+    const token = localStorage.getItem('token') || sessionStorage.getItem('token')
+    if (token && !config.headers.Authorization) {
       config.headers.Authorization = `Bearer ${token}`
     }
     return config
@@ -22,13 +22,34 @@ api.interceptors.request.use(
   }
 )
 
+// Auth endpoints where a 401 should be handled by the caller instead of forcing a page reload
+const AUTH_SKIP_REDIRECT_PATHS = [
+  '/auth/login',
+  '/auth/logout',
+  '/auth/me',
+  '/auth/2fa/',
+  '/auth/change-password',
+  '/auth/refresh-token',
+  '/auth/google'
+]
+
 // Response interceptor - handle token expiration
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const requestUrl = error.config?.url || ''
+    const isAuthEndpoint = AUTH_SKIP_REDIRECT_PATHS.some((path) => requestUrl.includes(path))
+
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      localStorage.removeItem('rememberMe')
+      sessionStorage.removeItem('token')
+      sessionStorage.removeItem('tempToken')
+      delete api.defaults.headers.common['Authorization']
+
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(error)
   }
