@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { AlertTriangle } from 'lucide-react'
 import api from '../../services/api'
 
 const IncidentForm = () => {
@@ -121,10 +122,10 @@ const IncidentForm = () => {
   }
 
   const incidentTypes = [
-    { value: 'traffic', label: '🚗 Traffic Accident' },
-    { value: 'road_damage', label: '🛣️ Road Damage' },
-    { value: 'mechanical', label: '🔧 Mechanical Issue' },
-    { value: 'breakdown', label: '⚠️ Vehicle Breakdown' }
+    { value: 'traffic', label: 'Traffic Accident' },
+    { value: 'road_damage', label: 'Road Damage' },
+    { value: 'mechanical', label: 'Mechanical Issue' },
+    { value: 'breakdown', label: 'Vehicle Breakdown' }
   ]
 
   return (
@@ -280,7 +281,7 @@ const IncidentForm = () => {
       </form>
 
       <div className="alert alert-info" style={{ marginTop: '1rem' }}>
-        <strong>⚠️ Important:</strong> Incident reports must be submitted within 24 hours of the incident.
+        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginRight: '0.35rem' }}><AlertTriangle size={15} /> Important:</strong> Incident reports must be submitted within 24 hours of the incident.
         Once submitted, reports cannot be edited.
       </div>
 
