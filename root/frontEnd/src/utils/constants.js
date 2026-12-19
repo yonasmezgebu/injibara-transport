@@ -76,10 +76,10 @@ export const INCIDENT_TYPES = {
 }
 
 export const INCIDENT_TYPES_LIST = [
-  { value: 'traffic', label: '🚗 Traffic Accident', color: 'danger' },
-  { value: 'road_damage', label: '🛣️ Road Damage', color: 'warning' },
-  { value: 'mechanical', label: '🔧 Mechanical Issue', color: 'warning' },
-  { value: 'breakdown', label: '⚠️ Vehicle Breakdown', color: 'danger' }
+  { value: 'traffic', label: 'Traffic Accident', color: 'danger' },
+  { value: 'road_damage', label: 'Road Damage', color: 'warning' },
+  { value: 'mechanical', label: 'Mechanical Issue', color: 'warning' },
+  { value: 'breakdown', label: 'Vehicle Breakdown', color: 'danger' }
 ]
 
 // Request Status
