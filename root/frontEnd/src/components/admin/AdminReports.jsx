@@ -231,7 +231,15 @@ const AdminReports = () => {
         <div className={styles.card}>
           <div className={styles.cardHeader}>
             <h3>💰 Financial Report</h3>
-            <button className={styles.btnOutline} onClick={() => exportToCSV([financialReport.fuel, financialReport.maintenance], 'financial_report')}>
+            <button className={styles.btnOutline} onClick={() => exportToCSV([
+              { category: 'Fuel', cost_etb: financialReport.fuel?.total_fuel_cost || 0, liters: financialReport.fuel?.total_liters || 0 },
+              ...(Array.isArray(financialReport.maintenance) ? financialReport.maintenance.map(m => ({
+                category: `Maintenance - ${m.type}`,
+                cost_etb: Number(m.total_maintenance_cost || 0),
+                count: Number(m.total_maintenance_activities || 0)
+              })) : []),
+              { category: 'Grand Total', cost_etb: financialReport.total || 0 }
+            ], 'financial_report')}>
               Export CSV
             </button>
           </div>
@@ -291,7 +299,9 @@ const AdminReports = () => {
                     </td>
                     <td>{driver.total_hours || 0} hrs</td>
                     <td>
-                      {driver.avg_rating >= 4 ? (
+                      {Number(driver.avg_rating || 0) === 0 ? (
+                        <span className={`${styles.badge}`} style={{ background: '#e2e8f0', color: '#475569' }}>No Ratings</span>
+                      ) : driver.avg_rating >= 4 ? (
                         <span className={`${styles.badge} ${styles.badgeSuccess}`}>Excellent</span>
                       ) : driver.avg_rating >= 3 ? (
                         <span className={`${styles.badge} ${styles.badgeInfo}`}>Good</span>
