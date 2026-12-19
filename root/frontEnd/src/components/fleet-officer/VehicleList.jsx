@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { CalendarDays, X, Bus, Fuel, ArrowRight, BarChart3, Trophy, Hash, Car, FileText } from 'lucide-react'
 import api from '../../services/api'
 import LoadingSpinner from '../common/LoadingSpinner'
 import { useAuth } from '../../contexts/AuthContext'
@@ -73,7 +74,7 @@ const TripsForVehicleModal = ({ vehicle, onClose }) => {
         {/* Header */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.5rem' }}>
           <div>
-            <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.35rem' }}>🗓️ Trips for Vehicle</h2>
+            <h2 style={{ margin: 0, color: '#1e293b', fontSize: '1.35rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><CalendarDays size={20} /> Trips for Vehicle</h2>
             <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.9rem' }}>
               <strong>{vehicle.registration_number}</strong> — {vehicle.model} &nbsp;·&nbsp;
               <span style={{ color: upcomingCount > 0 ? '#16a34a' : '#94a3b8', fontWeight: '600' }}>
@@ -85,10 +86,11 @@ const TripsForVehicleModal = ({ vehicle, onClose }) => {
             onClick={onClose}
             style={{
               background: '#f1f5f9', border: 'none', borderRadius: '8px',
-              padding: '8px 16px', cursor: 'pointer', fontWeight: '600', color: '#475569', fontSize: '0.875rem'
+              padding: '8px 16px', cursor: 'pointer', fontWeight: '600', color: '#475569', fontSize: '0.875rem',
+              display: 'inline-flex', alignItems: 'center', gap: '0.35rem'
             }}
           >
-            ✕ Close
+            <X size={15} /> Close
           </button>
         </div>
 
@@ -111,7 +113,7 @@ const TripsForVehicleModal = ({ vehicle, onClose }) => {
             textAlign: 'center', padding: '2.5rem', background: '#f8fafc',
             borderRadius: '10px', color: '#64748b'
           }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🚌</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.5rem', color: '#94a3b8' }}><Bus size={40} /></div>
             <p style={{ margin: 0 }}>No trips found for this vehicle.</p>
           </div>
         ) : (
@@ -213,7 +215,7 @@ const FuelHistoryModal = ({ vehicle, onClose }) => {
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
           <div>
-            <h2 style={{ margin: 0, color: '#1e293b' }}>⛽ Fuel History</h2>
+            <h2 style={{ margin: 0, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Fuel size={20} /> Fuel History</h2>
             <p style={{ margin: '4px 0 0', color: '#64748b', fontSize: '0.9rem' }}>
               {vehicle.registration_number} — {vehicle.model}
             </p>
@@ -233,10 +235,11 @@ const FuelHistoryModal = ({ vehicle, onClose }) => {
               onClick={onClose}
               style={{
                 background: '#f1f5f9', border: 'none', borderRadius: '8px',
-                padding: '8px 16px', cursor: 'pointer', fontWeight: '600', color: '#475569'
+                padding: '8px 16px', cursor: 'pointer', fontWeight: '600', color: '#475569',
+                display: 'inline-flex', alignItems: 'center', gap: '0.35rem'
               }}
             >
-              ✕ Close
+              <X size={15} /> Close
             </button>
           </div>
         </div>
@@ -246,10 +249,10 @@ const FuelHistoryModal = ({ vehicle, onClose }) => {
             textAlign: 'center', padding: '2rem',
             backgroundColor: '#f8fafc', borderRadius: '8px', color: '#64748b'
           }}>
-            <p style={{ fontSize: '1.5rem', margin: '0 0 8px' }}>⛽</p>
+            <div style={{ display: 'flex', justifyContent: 'center', margin: '0 0 8px', color: '#64748b' }}><Fuel size={28} /></div>
             <p>No fuel logs found for this vehicle.</p>
-            <Link to="/fuel" onClick={onClose} style={{ color: '#3b82f6', fontWeight: '600' }}>
-              Record the first fuel log →
+            <Link to="/fuel" onClick={onClose} style={{ color: '#3b82f6', fontWeight: '600', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              Record the first fuel log <ArrowRight size={15} />
             </Link>
           </div>
         ) : (
@@ -265,14 +268,14 @@ const FuelHistoryModal = ({ vehicle, onClose }) => {
                   marginBottom: '1.5rem'
                 }}>
                   {[
-                    { label: 'Average Efficiency', value: `${avg.toFixed(2)} km/L`, icon: '📊' },
-                    { label: 'Best Fill-up', value: `${best.toFixed(2)} km/L`, icon: '🏆' },
-                    { label: 'Total Fill-ups', value: logs.length, icon: '🔢' }
+                    { label: 'Average Efficiency', value: `${avg.toFixed(2)} km/L`, icon: <BarChart3 size={22} color="#0369a1" /> },
+                    { label: 'Best Fill-up', value: `${best.toFixed(2)} km/L`, icon: <Trophy size={22} color="#0369a1" /> },
+                    { label: 'Total Fill-ups', value: logs.length, icon: <Hash size={22} color="#0369a1" /> }
                   ].map(stat => (
                     <div key={stat.label} style={{
                       backgroundColor: '#f0f9ff', borderRadius: '8px', padding: '1rem', textAlign: 'center'
                     }}>
-                      <div style={{ fontSize: '1.5rem' }}>{stat.icon}</div>
+                      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.25rem' }}>{stat.icon}</div>
                       <div style={{ fontWeight: '700', fontSize: '1.1rem', color: '#0369a1' }}>{stat.value}</div>
                       <div style={{ fontSize: '0.75rem', color: '#64748b' }}>{stat.label}</div>
                     </div>
@@ -415,10 +418,10 @@ const VehicleList = () => {
     <div>
       <div className="card">
         <div className="card-header">
-          <h2>🚗 Vehicle Fleet Management</h2>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><Car size={22} /> Vehicle Fleet Management</h2>
           {isFleetOfficer && (
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <Link to="/fuel" className="btn btn-outline">⛽ Add Fuel Log</Link>
+              <Link to="/fuel" className="btn btn-outline" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><Fuel size={16} /> Add Fuel Log</Link>
               <Link to="/vehicles/new" className="btn btn-primary">+ Add New Vehicle</Link>
             </div>
           )}
@@ -452,29 +455,29 @@ const VehicleList = () => {
                 <td style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                   <button
                     className="btn btn-outline"
-                    style={{ padding: '4px 10px', fontSize: '0.8rem', color: '#7c3aed', borderColor: '#7c3aed' }}
+                    style={{ padding: '4px 10px', fontSize: '0.8rem', color: '#7c3aed', borderColor: '#7c3aed', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                     onClick={() => setTripsVehicle(vehicle)}
                     title="View trips assigned to this vehicle"
                   >
-                    🗓️ Trips
+                    <CalendarDays size={14} /> Trips
                   </button>
                   <button
                     className="btn btn-outline"
-                    style={{ padding: '4px 10px', fontSize: '0.8rem' }}
+                    style={{ padding: '4px 10px', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                     onClick={() => setSelectedVehicle(vehicle)}
                     title="View fuel logs and efficiency"
                   >
-                    ⛽ Fuel History
+                    <Fuel size={14} /> Fuel History
                   </button>
                   {isManager && (
                     <Link
                       to="/documents"
                       state={{ vehicleId: vehicle.vehicle_id }}
                       className="btn btn-outline"
-                      style={{ padding: '4px 10px', fontSize: '0.8rem', color: '#8b5cf6', borderColor: '#8b5cf6' }}
+                      style={{ padding: '4px 10px', fontSize: '0.8rem', color: '#8b5cf6', borderColor: '#8b5cf6', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                       title="View documents"
                     >
-                      📄 Documents
+                      <FileText size={14} /> Documents
                     </Link>
                   )}
                   {isFleetOfficer && (
