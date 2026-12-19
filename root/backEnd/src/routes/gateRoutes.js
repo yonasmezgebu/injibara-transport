@@ -8,7 +8,7 @@ const {
     getGateLogs
 } = require('../controllers/gateController');
 const { authenticate, authorize } = require('../middleware/auth');
-const { validateIdParam } = require('../middleware/validation');
+const { validateTripIdParam } = require('../middleware/validation');
 const { apiLimiter } = require('../middleware/rateLimiter');
 
 const router = express.Router();
@@ -19,8 +19,8 @@ router.use(authorize('gate_guard'));
 
 router.get('/schedule/today', getTodaySchedule);
 router.get('/schedule/:date', getScheduleByDate);
-router.post('/entry/:trip_id', apiLimiter, validateIdParam, recordEntry);
-router.post('/exit/:trip_id', apiLimiter, validateIdParam, recordExit);
+router.post('/entry/:trip_id', apiLimiter, validateTripIdParam, recordEntry);
+router.post('/exit/:trip_id', apiLimiter, validateTripIdParam, recordExit);
 router.get('/verify/:registration_number', verifyVehicle);
 router.get('/logs', getGateLogs);
 
