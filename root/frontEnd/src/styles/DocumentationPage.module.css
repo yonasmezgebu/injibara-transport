@@ -142,11 +142,14 @@
 }
 
 .roleCard ul li::before {
-  content: '→';
+  content: '';
   position: absolute;
   left: 0;
-  color: #6366f1;
-  font-weight: bold;
+  top: 0.55em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6366f1;
 }
 
 .featureList {
