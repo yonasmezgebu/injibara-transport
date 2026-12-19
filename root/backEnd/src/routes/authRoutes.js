@@ -38,7 +38,6 @@ router.post('/2fa/verify', verifyTwoFactor);
 // Password management
 router.post('/change-password', authenticate, changePassword);
 router.post('/forgot-password', resetLimiter, forgotPassword);
-router.post('/reset-password', resetLimiter, resetPassword);
 
 // Registration
 router.post('/register-staff', loginLimiter, registerStaff);
