@@ -18,6 +18,9 @@ const { tripCreationLimiter, apiLimiter } = require('../middleware/rateLimiter')
 
 const router = express.Router();
 
+// SSE Live updates (must be declared BEFORE /:id)
+router.get('/live-updates', liveUpdates);
+
 // Public routes (authenticated users)
 router.get('/', authenticate, getAllTrips);
 router.get('/:id', authenticate, validateIdParam, getTripById);
@@ -30,7 +33,6 @@ router.put('/:id/status', authenticate, authorize('transport_manager', 'driver')
 router.put('/:id/acknowledge', authenticate, authorize('driver', 'transport_manager'), validateIdParam, acknowledgeAssignment);
 
 // Location tracking routes
-router.get('/live-updates', liveUpdates);
 router.post('/:id/location', authenticate, authorize('driver', 'transport_manager'), validateIdParam, updateTripLocation);
 router.get('/:id/locations', authenticate, validateIdParam, getTripLocations);
 
