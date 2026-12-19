@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { Pencil } from 'lucide-react'
 import api from '../../services/api'
 import LocationHistoryModal from '../common/LocationHistoryModal'
 
@@ -230,10 +231,10 @@ const TripList = () => {
                       <Link
                         to={`/trips/${trip.trip_id}/edit`}
                         className="btn btn-sm btn-outline"
-                        style={{ padding: '3px 10px', fontSize: '0.78rem', color: '#3b82f6', borderColor: '#3b82f6', textDecoration: 'none' }}
+                        style={{ padding: '3px 10px', fontSize: '0.78rem', color: '#3b82f6', borderColor: '#3b82f6', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                         title="Edit this trip"
                       >
-                        ✏️ Edit
+                        <Pencil size={13} /> Edit
                       </Link>
                     )}
                     {trip.status === 'scheduled' && (
