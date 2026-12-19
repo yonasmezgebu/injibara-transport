@@ -1,10 +1,20 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Star, ArrowLeft } from 'lucide-react'
 import api from '../../services/api'
 
 const formatDate = (value) => {
   if (!value) return '—'
   return String(value).split('T')[0]
+}
+
+const getErrorMessage = (err, fallback) => {
+  const data = err?.response?.data
+  if (typeof data?.error === 'string' && data.error.trim()) return data.error
+  if (typeof data?.error?.message === 'string' && data.error.message.trim()) return data.error.message
+  if (typeof data?.message === 'string' && data.message.trim()) return data.message
+  if (!err?.response) return 'Cannot reach server. Please make sure the backend is running on http://localhost:5000.'
+  return fallback
 }
 
 const FeedbackForm = () => {
@@ -157,8 +167,7 @@ const FeedbackForm = () => {
       setCompletedTrips(Array.isArray(tripsRes.data) ? tripsRes.data : [])
       resetForm()
     } catch (err) {
-      const msg = err?.response?.data?.error || err?.response?.data?.message || 'Failed to submit feedback'
-      setError(typeof msg === 'string' ? msg : 'Failed to submit feedback')
+      setError(getErrorMessage(err, 'Failed to save feedback'))
     } finally {
       setLoading(false)
     }
@@ -179,13 +188,15 @@ const FeedbackForm = () => {
           style={{
             background: 'none',
             border: 'none',
-            fontSize: '2rem',
             cursor: 'pointer',
-            color: (hoverRating || rating) >= i ? '#ff9800' : '#ddd',
-            transition: 'color 0.2s'
+            color: (hoverRating || rating) >= i ? '#ff9800' : '#cbd5e1',
+            transition: 'color 0.2s',
+            display: 'inline-flex',
+            alignItems: 'center',
+            padding: '0 0.15rem'
           }}
         >
-          ★
+          <Star size={28} fill={(hoverRating || rating) >= i ? 'currentColor' : 'none'} />
           <span className="sr-only">Rate {i} stars</span>
         </button>
       )
@@ -205,8 +216,8 @@ const FeedbackForm = () => {
       <div className="card" style={{ marginBottom: '1.5rem' }}>
         <div className="card-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
           <h2>{editingFeedbackId ? 'Edit Trip Feedback' : 'Rate Your Trip'}</h2>
-          <button className="btn btn-outline" onClick={() => navigate('/schedule')}>
-            ← Back to Schedule
+          <button className="btn btn-outline" onClick={() => navigate('/schedule')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <ArrowLeft size={16} /> Back to Schedule
           </button>
         </div>
 
@@ -237,7 +248,7 @@ const FeedbackForm = () => {
                 <optgroup label="Already Rated (select to edit)">
                   {myFeedback.map(f => (
                     <option key={`rated-${f.feedback_id}`} value={f.trip_id}>
-                      {formatDate(f.trip_date)} — {f.route} (Rated {f.rating}★)
+                      {formatDate(f.trip_date)} — {f.route} (Rated {f.rating}/5)
                     </option>
                   ))}
                 </optgroup>
@@ -260,12 +271,19 @@ const FeedbackForm = () => {
             <div className="star-rating" style={{ display: 'flex', gap: '0.25rem' }}>
               {renderStars()}
             </div>
-            <p style={{ fontSize: '0.875rem', color: '#666', marginTop: '0.5rem' }}>
-              {rating === 1 && '⭐ Poor - Very dissatisfied'}
-              {rating === 2 && '⭐⭐ Fair - Below expectations'}
-              {rating === 3 && '⭐⭐⭐ Good - Satisfactory'}
-              {rating === 4 && '⭐⭐⭐⭐ Very Good - Above expectations'}
-              {rating === 5 && '⭐⭐⭐⭐⭐ Excellent - Highly satisfied'}
+            <p style={{ fontSize: '0.875rem', color: '#666', marginTop: '0.5rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              {rating > 0 && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px', color: '#ff9800' }}>
+                  {[...Array(rating)].map((_, idx) => <Star key={idx} size={14} fill="currentColor" />)}
+                </span>
+              )}
+              <span>
+                {rating === 1 && 'Poor - Very dissatisfied'}
+                {rating === 2 && 'Fair - Below expectations'}
+                {rating === 3 && 'Good - Satisfactory'}
+                {rating === 4 && 'Very Good - Above expectations'}
+                {rating === 5 && 'Excellent - Highly satisfied'}
+              </span>
             </p>
           </div>
 
@@ -330,8 +348,10 @@ const FeedbackForm = () => {
                     <td>{fb.route}</td>
                     <td>{fb.driver_name || 'N/A'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <span style={{ color: '#ff9800' }}>
-                        {'★'.repeat(fb.rating)}{'☆'.repeat(5 - fb.rating)}
+                      <span style={{ color: '#ff9800', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                        {[...Array(5)].map((_, idx) => (
+                          <Star key={idx} size={15} fill={idx < fb.rating ? 'currentColor' : 'none'} color={idx < fb.rating ? '#ff9800' : '#cbd5e1'} />
+                        ))}
                       </span>
                     </td>
                     <td style={{ maxWidth: '300px', wordBreak: 'break-word' }}>{fb.comment || '—'}</td>
