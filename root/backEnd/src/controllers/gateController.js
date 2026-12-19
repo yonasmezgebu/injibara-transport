@@ -3,7 +3,7 @@ const pool = require('../config/database');
 const getTodaySchedule = async (req, res) => {
     try {
         const [schedule] = await pool.query(`
-            SELECT t.trip_id, t.trip_date, t.trip_time, t.route, t.status,
+            SELECT t.trip_id, DATE_FORMAT(t.trip_date, '%Y-%m-%d') as trip_date, t.trip_time, t.route, t.status,
                    v.vehicle_id, v.registration_number, v.model,
                    u.full_name as driver_name, u.phone as driver_phone
             FROM trips t
