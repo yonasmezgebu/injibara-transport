@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ClipboardList } from 'lucide-react'
 import api from '../../services/api'
 
 const VehicleReport = () => {
@@ -237,7 +238,7 @@ const VehicleReport = () => {
       </form>
 
       <div className="alert alert-info" style={{ marginTop: '1rem' }}>
-        <strong>📋 Note:</strong> 
+        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginRight: '0.35rem' }}><ClipboardList size={15} /> Note:</strong> 
         {formData.report_type === 'pre_trip' && ' Pre-trip inspection is required before starting any trip. Report any issues immediately.'}
         {formData.report_type === 'post_trip' && ' Post-trip inspection helps identify issues that occurred during the trip.'}
         {formData.report_type === 'issue' && ' Urgent issues will be sent immediately to the Fleet Officer.'}
