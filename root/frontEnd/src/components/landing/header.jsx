@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Menu, X, LogIn } from 'lucide-react';
-import styles from '../../styles/Header.module.css';
+import styles from '../../styles/header.module.css';
 // Make sure this path is correct for your project structure
 import busLogo from '../../assets/images/bus.png';
 
