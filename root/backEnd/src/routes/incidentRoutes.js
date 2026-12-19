@@ -22,11 +22,11 @@ router.post('/', authorize('driver'), apiLimiter, validateIncident, createIncide
 router.put('/:id/submit', authorize('driver'), validateIdParam, submitIncident);
 router.post('/:id/photos', authorize('driver'), uploadLimiter, uploadIncidentPhoto.single('photo'), uploadPhoto);
 
+// Report routes (manager only — MUST be declared BEFORE /:id)
+router.get('/report', authorize('transport_manager'), reportLimiter, validateDateRange, getIncidentReport);
+
 // View routes (accessible by drivers for their own, managers for all)
 router.get('/', authorize('driver', 'transport_manager'), getIncidents);
 router.get('/:id', authorize('driver', 'transport_manager'), validateIdParam, getIncidentById);
-
-// Report routes (manager only)
-router.get('/report', authorize('transport_manager'), reportLimiter, validateDateRange, getIncidentReport);
 
 module.exports = router;
