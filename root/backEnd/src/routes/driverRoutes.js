@@ -6,6 +6,7 @@ const {
     updateDriver,
     deleteDriver,
     getDriverHours,
+    getMyDriverHours,
     getDriverIncidents
 } = require('../controllers/driverController');
 const { authenticate, authorize } = require('../middleware/auth');
@@ -17,7 +18,10 @@ const router = express.Router();
 // Authenticated routes
 router.use(authenticate);
 
-// Driver specific routes (accessible by driver themselves)
+// Current logged-in driver's hours (MUST be declared BEFORE /:id/hours)
+router.get('/me/hours', authorize('driver'), getMyDriverHours);
+
+// Driver specific routes (accessible by driver themselves or manager)
 router.get('/:id/hours', validateIdParam, getDriverHours);
 router.get('/:id/incidents', validateIdParam, getDriverIncidents);
 
