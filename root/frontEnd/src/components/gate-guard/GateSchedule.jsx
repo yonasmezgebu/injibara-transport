@@ -65,7 +65,7 @@ const GateSchedule = () => {
     }
 
     try {
-      const response = await api.get(`/gate/verify/${searchReg.toUpperCase()}`)
+      const response = await api.get(`/gate/verify/${encodeURIComponent(searchReg.trim().toUpperCase())}`)
       setVerificationResult(response.data)
     } catch (error) {
       setVerificationResult({ verified: false, error: error.response?.data?.error || 'Vehicle not found' })
@@ -146,7 +146,10 @@ const GateSchedule = () => {
             ) : (
               <div>
                 <strong>❌ Verification Failed</strong>
-                <p>{verificationResult.error}</p>
+                <p>{verificationResult.message || verificationResult.error || 'Vehicle not authorized for today'}</p>
+                {verificationResult.vehicle && (
+                  <p><strong>Vehicle:</strong> {verificationResult.vehicle.registration_number} — {verificationResult.vehicle.model}</p>
+                )}
               </div>
             )}
           </div>
