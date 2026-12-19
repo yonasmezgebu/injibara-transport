@@ -293,3 +293,19 @@ CREATE TABLE IF NOT EXISTS location_history (
     FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE CASCADE,
     FOREIGN KEY (recorded_by) REFERENCES users(user_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS vehicle_reports (
+    report_id INT PRIMARY KEY AUTO_INCREMENT,
+    vehicle_id INT NOT NULL,
+    trip_id INT NULL,
+    reported_by INT NOT NULL,
+    report_type ENUM('pre_trip', 'post_trip', 'issue') NOT NULL,
+    issue_type VARCHAR(100) NULL,
+    description TEXT NOT NULL,
+    urgency ENUM('low', 'medium', 'high') DEFAULT 'medium',
+    status ENUM('open', 'reviewed', 'resolved') DEFAULT 'open',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE,
+    FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE SET NULL,
+    FOREIGN KEY (reported_by) REFERENCES users(user_id) ON DELETE CASCADE
+);
