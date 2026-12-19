@@ -87,19 +87,20 @@ const getAllTrips = async (req, res) => {
         const { date, route, status } = req.query;
         let query = `
             SELECT t.*, 
+                   DATE_FORMAT(t.trip_date, '%Y-%m-%d') as trip_date,
                    d.driver_id, u.full_name as driver_name,
                    v.vehicle_id, v.registration_number, v.model, v.capacity,
-                   f.rating, f.comment,
+                   f.feedback_id, f.rating, f.comment, f.submitted_at as feedback_submitted_at,
                    ta.acknowledgement_status, ta.acknowledged_at
             FROM trips t
             LEFT JOIN trip_assignments ta ON t.trip_id = ta.trip_id
             LEFT JOIN drivers d ON ta.driver_id = d.driver_id
             LEFT JOIN users u ON d.user_id = u.user_id
             LEFT JOIN vehicles v ON ta.vehicle_id = v.vehicle_id
-            LEFT JOIN feedback f ON t.trip_id = f.trip_id
+            LEFT JOIN feedback f ON t.trip_id = f.trip_id AND f.user_id = ?
             WHERE 1=1
         `;
-        const params = [];
+        const params = [req.user.user_id];
 
         if (date) { query += ` AND t.trip_date = ?`; params.push(date); }
         if (route) { query += ` AND t.route LIKE ?`; params.push(`%${route}%`); }
@@ -127,16 +128,19 @@ const getTripById = async (req, res) => {
         const { id } = req.params;
         const [trips] = await pool.query(`
             SELECT t.*, 
+                   DATE_FORMAT(t.trip_date, '%Y-%m-%d') as trip_date,
                    d.driver_id, u.full_name as driver_name, d.license_number,
                    v.vehicle_id, v.registration_number, v.model, v.capacity,
+                   f.feedback_id, f.rating, f.comment, f.submitted_at as feedback_submitted_at,
                    ta.acknowledgement_status, ta.acknowledged_at
             FROM trips t
             LEFT JOIN trip_assignments ta ON t.trip_id = ta.trip_id
             LEFT JOIN drivers d ON ta.driver_id = d.driver_id
             LEFT JOIN users u ON d.user_id = u.user_id
             LEFT JOIN vehicles v ON ta.vehicle_id = v.vehicle_id
+            LEFT JOIN feedback f ON t.trip_id = f.trip_id AND f.user_id = ?
             WHERE t.trip_id = ?
-        `, [id]);
+        `, [req.user.user_id, id]);
 
         if (trips.length === 0) return res.status(404).json({ error: 'Trip not found' });
         res.json(trips[0]);
@@ -159,7 +163,7 @@ const createTrip = async (req, res) => {
             JOIN trips t ON ta.trip_id = t.trip_id
             WHERE ta.driver_id = ? 
             AND t.trip_date = ?
-            AND ABS(TIMEDIFF(t.trip_time, ?)) < 3600
+            AND ABS(TIME_TO_SEC(TIMEDIFF(t.trip_time, ?))) < 3600
             AND t.status != 'cancelled'
         `, [driver_id, trip_date, trip_time]);
 
@@ -173,7 +177,7 @@ const createTrip = async (req, res) => {
             JOIN trips t ON ta.trip_id = t.trip_id
             WHERE ta.vehicle_id = ? 
             AND t.trip_date = ?
-            AND ABS(TIMEDIFF(t.trip_time, ?)) < 3600
+            AND ABS(TIME_TO_SEC(TIMEDIFF(t.trip_time, ?))) < 3600
             AND t.status != 'cancelled'
         `, [vehicle_id, trip_date, trip_time]);
 
@@ -312,11 +316,22 @@ const updateTrip = async (req, res) => {
             WHERE trip_id = ?
         `, [trip_date, trip_time, route, purpose, category, expected_passenger_count, id]);
 
-        await pool.query(`
-            UPDATE trip_assignments 
-            SET driver_id = ?, vehicle_id = ?
-            WHERE trip_id = ?
-        `, [driver_id, vehicle_id, id]);
+        const [existingAssignment] = await pool.query(
+            'SELECT assignment_id FROM trip_assignments WHERE trip_id = ?',
+            [id]
+        );
+        if (existingAssignment.length > 0) {
+            await pool.query(`
+                UPDATE trip_assignments 
+                SET driver_id = ?, vehicle_id = ?
+                WHERE trip_id = ?
+            `, [driver_id, vehicle_id, id]);
+        } else {
+            await pool.query(`
+                INSERT INTO trip_assignments (trip_id, driver_id, vehicle_id, acknowledgement_status)
+                VALUES (?, ?, ?, 'pending')
+            `, [id, driver_id, vehicle_id]);
+        }
 
         // Fetch the updated trip and broadcast via SSE so all clients refresh immediately
         const [updatedTrips] = await pool.query(`
