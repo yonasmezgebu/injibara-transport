@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, MapPin, Calendar, Wrench, BarChart3, Mail } from 'lucide-react';
 import styles from '../../../styles/DocumentationPage.module.css';
 
 const DocumentationPage = () => {
@@ -11,7 +12,7 @@ const DocumentationPage = () => {
     <div className={styles.docsContainer}>
       <header className={styles.docsHeader}>
         <div className={styles.headerContent}>
-          <Link to="/" className={styles.backButton}>&larr; Back to Home</Link>
+          <Link to="/" className={styles.backButton} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}><ArrowLeft size={16} /> Back to Home</Link>
           <h1 className={styles.mainTitle}>System Documentation</h1>
           <p className={styles.subtitle}>Injibara University Staff Transport and Scheduling Management System</p>
         </div>
@@ -120,23 +121,23 @@ const DocumentationPage = () => {
           <h2>Key Features</h2>
           <div className={styles.featureList}>
             <div className={styles.featureItem}>
-              <h4>📍 Real-Time Tracking</h4>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><MapPin size={18} /> Real-Time Tracking</h4>
               <p>Live GPS updates allow all stakeholders to see the exact location of vehicles in transit, reducing wait times and improving safety.</p>
             </div>
             <div className={styles.featureItem}>
-              <h4>📅 Automated Scheduling</h4>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Calendar size={18} /> Automated Scheduling</h4>
               <p>The system intelligently prevents scheduling conflicts for drivers and vehicles, ensuring maximum fleet utilization.</p>
             </div>
             <div className={styles.featureItem}>
-              <h4>🔧 Maintenance Management</h4>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Wrench size={18} /> Maintenance Management</h4>
               <p>Proactive maintenance tracking ensures vehicles are serviced on time, extending their lifespan and preventing unexpected breakdowns.</p>
             </div>
             <div className={styles.featureItem}>
-              <h4>📊 Advanced Analytics</h4>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><BarChart3 size={18} /> Advanced Analytics</h4>
               <p>Comprehensive reports provide insights into fuel efficiency, driver performance, and overall operational costs.</p>
             </div>
             <div className={styles.featureItem}>
-              <h4>✉️ Integrated Communication</h4>
+              <h4 style={{ display: 'flex', alignItems: 'center', gap: '8px' }}><Mail size={18} /> Integrated Communication</h4>
               <p>A built-in messaging and feedback system allows seamless communication between department heads, transport managers, and the public.</p>
             </div>
           </div>
