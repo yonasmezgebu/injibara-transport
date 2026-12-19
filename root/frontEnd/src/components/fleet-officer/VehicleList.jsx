@@ -371,6 +371,7 @@ const VehicleList = () => {
   const [tripsVehicle, setTripsVehicle] = useState(null)
   const { user } = useAuth()
   const isManager = user?.role_name === 'transport_manager'
+  const isFleetOfficer = user?.role_name === 'fleet_officer'
 
   useEffect(() => {
     fetchVehicles()
@@ -415,10 +416,12 @@ const VehicleList = () => {
       <div className="card">
         <div className="card-header">
           <h2>🚗 Vehicle Fleet Management</h2>
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <Link to="/fuel" className="btn btn-outline">⛽ Add Fuel Log</Link>
-            <Link to="/vehicles/new" className="btn btn-primary">+ Add New Vehicle</Link>
-          </div>
+          {isFleetOfficer && (
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <Link to="/fuel" className="btn btn-outline">⛽ Add Fuel Log</Link>
+              <Link to="/vehicles/new" className="btn btn-primary">+ Add New Vehicle</Link>
+            </div>
+          )}
         </div>
 
         <table className="table">
@@ -474,16 +477,18 @@ const VehicleList = () => {
                       📄 Documents
                     </Link>
                   )}
-                  <select
-                    className="form-select"
-                    value={vehicle.status}
-                    onChange={(e) => updateStatus(vehicle.vehicle_id, e.target.value)}
-                    style={{ width: '120px', fontSize: '0.8rem', padding: '4px 8px' }}
-                  >
-                    <option value="active">Active</option>
-                    <option value="maintenance">Maintenance</option>
-                    <option value="retired">Retired</option>
-                  </select>
+                  {isFleetOfficer && (
+                    <select
+                      className="form-select"
+                      value={vehicle.status}
+                      onChange={(e) => updateStatus(vehicle.vehicle_id, e.target.value)}
+                      style={{ width: '120px', fontSize: '0.8rem', padding: '4px 8px' }}
+                    >
+                      <option value="active">Active</option>
+                      <option value="maintenance">Maintenance</option>
+                      <option value="retired">Retired</option>
+                    </select>
+                  )}
                 </td>
               </tr>
             ))}
