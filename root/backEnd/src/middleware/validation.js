@@ -18,7 +18,7 @@ const handleValidationErrors = (req, res, next) => {
 
 // Login validation
 const validateLogin = [
-    body('email').isEmail().withMessage('Valid email is required'),
+    body('email').trim().isEmail().withMessage('Valid email is required'),
     body('password').notEmpty().withMessage('Password is required'),
     handleValidationErrors
 ];
@@ -116,6 +116,12 @@ const validateVehicleIdParam = [
     handleValidationErrors
 ];
 
+// Trip ID param validation
+const validateTripIdParam = [
+    param('trip_id').isInt().withMessage('Invalid Trip ID format'),
+    handleValidationErrors
+];
+
 // Date range validation
 const validateDateRange = [
     query('start_date').isDate().withMessage('Valid start date is required'),
@@ -148,6 +154,7 @@ module.exports = {
     validateUser,
     validateIdParam,
     validateVehicleIdParam,
+    validateTripIdParam,
     validateDateRange,
     validatePagination,
     handleValidationErrors
