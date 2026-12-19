@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Sparkles } from 'lucide-react';
 import styles from '../../styles/ServicesSection.module.css';
 
 // Real images for each service
@@ -104,7 +105,7 @@ const ServicesSection = () => {
         {/* Section Header */}
         <div className={styles.servicesHeader}>
           <div className={styles.sectionBadge}>
-            <span className={styles.badgeIcon}>✦</span>
+            <span className={styles.badgeIcon} style={{ display: 'inline-flex', alignItems: 'center' }}><Sparkles size={14} /></span>
             <span>What We Offer</span>
           </div>
           <h2 className={styles.servicesTitle}>
@@ -164,7 +165,7 @@ const ServicesSection = () => {
                 <div className={styles.cardFeatures}>
                   {service.features.map((feature, idx) => (
                     <div key={idx} className={styles.featureItem}>
-                      <span className={styles.featureDot}>✦</span>
+                      <span className={styles.featureDot} style={{ display: 'inline-flex', alignItems: 'center' }}><Sparkles size={12} /></span>
                       <span className={styles.featureText}>{feature}</span>
                     </div>
                   ))}
