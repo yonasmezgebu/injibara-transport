@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { Settings, Calendar, CheckCircle2, Route, ChevronUp, ChevronDown, Trophy, Check, Mail, Link2, Briefcase, Smartphone } from 'lucide-react'
 import styles from '../../styles/FleetOfficerProfile.module.css'
 
 // Import fleet officer image (replace with your actual image path)
@@ -92,7 +93,7 @@ const FleetOfficerProfile = () => {
           {/* Content Section */}
           <div className={styles.contentSection}>
             <div className={styles.badge}>
-              <span className={styles.badgeIcon}>⚙️</span>
+              <span className={styles.badgeIcon} style={{ display: 'inline-flex', alignItems: 'center' }}><Settings size={15} /></span>
               <span>Operations Management</span>
               <div className={styles.badgePulse}></div>
             </div>
@@ -109,19 +110,19 @@ const FleetOfficerProfile = () => {
             {/* Stats Grid */}
             <div className={styles.statsGrid}>
               <div className={styles.statCard}>
-                <div className={styles.statIcon}>📅</div>
+                <div className={styles.statIcon} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Calendar size={24} /></div>
                 <div className={`${styles.statNumber} ${styles.statNumber1}`}>10+</div>
                 <div className={styles.statLabel}>Years Experience</div>
                 <div className={styles.statProgress}></div>
               </div>
               <div className={styles.statCard}>
-                <div className={styles.statIcon}>✅</div>
+                <div className={styles.statIcon} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CheckCircle2 size={24} /></div>
                 <div className={`${styles.statNumber} ${styles.statNumber2}`}>24/7</div>
                 <div className={styles.statLabel}>Fleet Uptime</div>
                 <div className={styles.statProgress}></div>
               </div>
               <div className={styles.statCard}>
-                <div className={styles.statIcon}>🛣️</div>
+                <div className={styles.statIcon} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Route size={24} /></div>
                 <div className={`${styles.statNumber} ${styles.statNumber3}`}>500K+</div>
                 <div className={styles.statLabel}>KM Managed</div>
                 <div className={styles.statProgress}></div>
@@ -134,8 +135,8 @@ const FleetOfficerProfile = () => {
               className={styles.bioButton}
             >
               <span>{showBio ? 'Hide Biography' : 'Read Biography'}</span>
-              <span className={`${styles.buttonArrow} ${showBio ? styles.arrowRotated : ''}`}>
-                {showBio ? '▲' : '▼'}
+              <span className={`${styles.buttonArrow} ${showBio ? styles.arrowRotated : ''}`} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                {showBio ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </span>
             </button>
 
@@ -160,13 +161,13 @@ const FleetOfficerProfile = () => {
                     
                     <div className={styles.achievementsSection}>
                       <h4 className={styles.achievementsTitle}>
-                        <span className={styles.trophyIcon}>🏆</span>
+                        <span className={styles.trophyIcon} style={{ display: 'inline-flex', alignItems: 'center' }}><Trophy size={18} /></span>
                         Key Achievements
                       </h4>
                       <div className={styles.achievementsGrid}>
                         {achievements.map((achievement, index) => (
                           <div key={index} className={styles.achievementItem}>
-                            <span className={styles.checkIcon}>✓</span>
+                            <span className={styles.checkIcon} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Check size={14} strokeWidth={2.5} /></span>
                             <span>{achievement}</span>
                           </div>
                         ))}
@@ -189,13 +190,13 @@ const FleetOfficerProfile = () => {
             {/* Contact Section */}
             <div className={styles.contactSection}>
               <button className={styles.contactButton}>
-                <span>📧</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center' }}><Mail size={16} /></span>
                 <span>Contact Officer</span>
               </button>
               <div className={styles.socialLinks}>
-                <a href="#" className={styles.socialLink}>🔗</a>
-                <a href="#" className={styles.socialLink}>💼</a>
-                <a href="#" className={styles.socialLink}>📱</a>
+                <a href="#" className={styles.socialLink} aria-label="Website"><Link2 size={18} /></a>
+                <a href="#" className={styles.socialLink} aria-label="LinkedIn"><Briefcase size={18} /></a>
+                <a href="#" className={styles.socialLink} aria-label="Phone"><Smartphone size={18} /></a>
               </div>
             </div>
           </div>
