@@ -1,77 +1,112 @@
-import React, { createContext, useState, useContext, useEffect } from 'react'
+import React, { createContext, useState, useContext, useEffect, useRef, useCallback } from 'react'
 import api from '../services/api'
 
 const AuthContext = createContext()
 
 export const useAuth = () => useContext(AuthContext)
 
+const getStoredToken = () => localStorage.getItem('token') || sessionStorage.getItem('token')
+
+const clearAuthStorage = () => {
+  localStorage.removeItem('token')
+  localStorage.removeItem('rememberMe')
+  sessionStorage.removeItem('token')
+  sessionStorage.removeItem('tempToken')
+}
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [token, setToken] = useState(localStorage.getItem('token'))
+  const [token, setToken] = useState(() => getStoredToken())
   
   // ========== NEW FEATURES ==========
   const [loginAttempts, setLoginAttempts] = useState(0)
   const [isLocked, setIsLocked] = useState(false)
-  const [lockTimer, setLockTimer] = useState(null)
-  const [sessionTimeout, setSessionTimeout] = useState(null)
-  const [rememberMe, setRememberMe] = useState(false)
+  const [rememberMe, setRememberMe] = useState(() => localStorage.getItem('rememberMe') === 'true')
   const [twoFactorRequired, setTwoFactorRequired] = useState(false)
   const [twoFactorCode, setTwoFactorCode] = useState('')
   const [pendingCredentials, setPendingCredentials] = useState(null)
   
+  const sessionTimeoutRef = useRef(null)
+  const lockTimerRef = useRef(null)
+  const isAuthenticatedRef = useRef(false)
+  const logoutRef = useRef(null)
+
+  useEffect(() => {
+    isAuthenticatedRef.current = isAuthenticated
+  }, [isAuthenticated])
+
   // Session timeout duration (30 minutes)
   const SESSION_TIMEOUT_MS = 30 * 60 * 1000
   const MAX_LOGIN_ATTEMPTS = 5
   const LOCK_DURATION_MS = 15 * 60 * 1000 // 15 minutes
 
   // ========== SESSION TIMEOUT MANAGEMENT ==========
-  const startSessionTimer = () => {
-    if (sessionTimeout) clearTimeout(sessionTimeout)
+  const clearSessionTimer = useCallback(() => {
+    if (sessionTimeoutRef.current) {
+      clearTimeout(sessionTimeoutRef.current)
+      sessionTimeoutRef.current = null
+    }
+  }, [])
+
+  const startSessionTimer = useCallback(() => {
+    clearSessionTimer()
     
-    const timer = setTimeout(() => {
-      if (isAuthenticated) {
+    sessionTimeoutRef.current = setTimeout(() => {
+      if (isAuthenticatedRef.current && logoutRef.current) {
         console.log('Session expired due to inactivity')
-        logout('Session expired. Please login again.')
+        logoutRef.current('Session expired. Please login again.')
       }
     }, SESSION_TIMEOUT_MS)
-    
-    setSessionTimeout(timer)
-  }
+  }, [clearSessionTimer])
 
-  const resetSessionTimer = () => {
-    if (isAuthenticated) {
+  const resetSessionTimer = useCallback(() => {
+    if (isAuthenticatedRef.current) {
       startSessionTimer()
     }
-  }
+  }, [startSessionTimer])
 
   // Track user activity
   useEffect(() => {
-    if (isAuthenticated) {
-      startSessionTimer()
-      
-      const events = ['mousedown', 'keydown', 'scroll', 'click', 'touchstart']
+    if (!isAuthenticated) {
+      clearSessionTimer()
+      return
+    }
+
+    startSessionTimer()
+    
+    const events = ['mousedown', 'keydown', 'scroll', 'click', 'touchstart']
+    events.forEach(event => {
+      window.addEventListener(event, resetSessionTimer)
+    })
+    
+    return () => {
       events.forEach(event => {
-        window.addEventListener(event, resetSessionTimer)
+        window.removeEventListener(event, resetSessionTimer)
       })
-      
-      return () => {
-        events.forEach(event => {
-          window.removeEventListener(event, resetSessionTimer)
-        })
-        if (sessionTimeout) clearTimeout(sessionTimeout)
+      clearSessionTimer()
+    }
+  }, [isAuthenticated, startSessionTimer, resetSessionTimer, clearSessionTimer])
+
+  // Cleanup lock timer on unmount
+  useEffect(() => {
+    return () => {
+      if (lockTimerRef.current) {
+        clearTimeout(lockTimerRef.current)
       }
     }
-  }, [isAuthenticated])
+  }, [])
 
   // ========== LOGIN LOCKOUT MANAGEMENT ==========
-  const resetLoginAttempts = () => {
+  const resetLoginAttempts = useCallback(() => {
     setLoginAttempts(0)
     setIsLocked(false)
-    if (lockTimer) clearTimeout(lockTimer)
-    setLockTimer(null)
-  }
+    if (lockTimerRef.current) {
+      clearTimeout(lockTimerRef.current)
+      lockTimerRef.current = null
+    }
+  }, [])
 
   const incrementLoginAttempts = () => {
     const newAttempts = loginAttempts + 1
@@ -79,14 +114,32 @@ export const AuthProvider = ({ children }) => {
     
     if (newAttempts >= MAX_LOGIN_ATTEMPTS) {
       setIsLocked(true)
-      const timer = setTimeout(() => {
+      if (lockTimerRef.current) clearTimeout(lockTimerRef.current)
+      lockTimerRef.current = setTimeout(() => {
         resetLoginAttempts()
       }, LOCK_DURATION_MS)
-      setLockTimer(timer)
-      return true // Account is now locked
+      return { locked: true, attempts: newAttempts }
     }
-    return false // Account not locked yet
+    return { locked: false, attempts: newAttempts }
   }
+
+  // ========== CLEAR LOCAL AUTH STATE ==========
+  const clearAuthState = useCallback((message = null) => {
+    clearAuthStorage()
+    delete api.defaults.headers.common['Authorization']
+    
+    setToken(null)
+    setUser(null)
+    setIsAuthenticated(false)
+    isAuthenticatedRef.current = false
+    setRememberMe(false)
+    resetLoginAttempts()
+    clearSessionTimer()
+    
+    if (message) {
+      console.log('Logout message:', message)
+    }
+  }, [resetLoginAttempts, clearSessionTimer])
 
   // ========== TOKEN REFRESH ==========
   const refreshToken = async () => {
@@ -94,27 +147,38 @@ export const AuthProvider = ({ children }) => {
       const response = await api.post('/auth/refresh-token')
       const { token: newToken } = response.data
       
-      localStorage.setItem('token', newToken)
+      const remembered = localStorage.getItem('rememberMe') === 'true'
+      clearAuthStorage()
+      if (remembered) {
+        localStorage.setItem('token', newToken)
+        localStorage.setItem('rememberMe', 'true')
+      } else {
+        sessionStorage.setItem('token', newToken)
+      }
+
       api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
       setToken(newToken)
       
       return true
     } catch (error) {
       console.error('Token refresh failed:', error)
-      logout('Session expired. Please login again.')
+      clearAuthState('Session expired. Please login again.')
       return false
     }
   }
 
   // ========== PERSIST LOGIN (Remember Me) ==========
   const persistLogin = (shouldRemember) => {
+    const currentToken = getStoredToken() || token
     setRememberMe(shouldRemember)
-    if (!shouldRemember) {
-      // If not remembering, set session storage only
-      sessionStorage.setItem('tempToken', token)
-    } else {
-      // Clear temp token if exists
-      sessionStorage.removeItem('tempToken')
+    clearAuthStorage()
+    if (currentToken) {
+      if (shouldRemember) {
+        localStorage.setItem('token', currentToken)
+        localStorage.setItem('rememberMe', 'true')
+      } else {
+        sessionStorage.setItem('token', currentToken)
+      }
     }
   }
 
@@ -145,11 +209,15 @@ export const AuthProvider = ({ children }) => {
       
       const { token: newToken, user: userData } = response.data
       
+      clearAuthStorage()
       localStorage.setItem('token', newToken)
+      localStorage.setItem('rememberMe', 'true')
       api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
       setToken(newToken)
       setUser(userData)
       setIsAuthenticated(true)
+      isAuthenticatedRef.current = true
+      setRememberMe(true)
       setTwoFactorRequired(false)
       setPendingCredentials(null)
       resetLoginAttempts()
@@ -227,91 +295,95 @@ export const AuthProvider = ({ children }) => {
     }
     
     try {
-      const response = await api.post('/auth/login', { email, password })
+      const normalizedEmail = typeof email === 'string' ? email.trim() : email
+      const response = await api.post('/auth/login', { email: normalizedEmail, password })
       const { token: newToken, user: userData } = response.data
       
+      if (!newToken || !userData) {
+        return { success: false, error: 'Invalid server response during login.' }
+      }
+
+      // Clear both storages first so stale tokens can never collide
+      clearAuthStorage()
+
       // Store token based on remember me preference
       if (remember) {
         localStorage.setItem('token', newToken)
         localStorage.setItem('rememberMe', 'true')
       } else {
         sessionStorage.setItem('token', newToken)
-        localStorage.removeItem('rememberMe')
       }
       
       api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
       setToken(newToken)
       setUser(userData)
       setIsAuthenticated(true)
+      isAuthenticatedRef.current = true
       setRememberMe(remember)
       resetLoginAttempts()
       
-      return { success: true }
+      return { success: true, user: userData }
     } catch (error) {
-      const isLockedNow = incrementLoginAttempts()
-      
-      let errorMessage = error.response?.data?.error || 'Login failed'
-      if (isLockedNow) {
-        errorMessage = `Account temporarily locked due to multiple failed attempts. Please try again after ${LOCK_DURATION_MS / 60000} minutes.`
+      const status = error.response?.status
+      let errorMessage = error.response?.data?.error || error.response?.data?.message || 'Login failed'
+      let lockedNow = false
+      let remainingAttempts = MAX_LOGIN_ATTEMPTS - loginAttempts
+
+      if (status === 401) {
+        const result = incrementLoginAttempts()
+        lockedNow = result.locked
+        remainingAttempts = Math.max(0, MAX_LOGIN_ATTEMPTS - result.attempts)
+        if (lockedNow) {
+          errorMessage = `Account temporarily locked due to multiple failed attempts. Please try again after ${LOCK_DURATION_MS / 60000} minutes.`
+        }
       }
       
       return { 
         success: false, 
         error: errorMessage,
-        remainingAttempts: MAX_LOGIN_ATTEMPTS - (loginAttempts + 1),
-        isLocked: isLockedNow
+        remainingAttempts,
+        isLocked: lockedNow || status === 429
       }
     }
   }
 
   // ========== LOGIN WITH TOKEN (for Google OAuth) ==========
   const loginWithToken = (newToken, userData) => {
+    clearAuthStorage()
     localStorage.setItem('token', newToken)
+    localStorage.setItem('rememberMe', 'true')
     api.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
     setToken(newToken)
     setUser(userData)
     setIsAuthenticated(true)
+    isAuthenticatedRef.current = true
+    setRememberMe(true)
     resetLoginAttempts()
   }
 
   // ========== LOGOUT WITH MESSAGE ==========
-  const logout = async (message = null) => {
+  const logout = useCallback(async (message = null) => {
+    const currentToken = getStoredToken()
     try {
-      const token = localStorage.getItem('token') || sessionStorage.getItem('token')
-      if (token) {
+      if (currentToken) {
         await api.post('/auth/logout', {}, {
-          headers: { Authorization: `Bearer ${token}` }
+          headers: { Authorization: `Bearer ${currentToken}` }
         })
       }
     } catch (error) {
       console.error('Logout error:', error)
+    } finally {
+      clearAuthState(message)
     }
-    
-    // Clear all storage
-    localStorage.removeItem('token')
-    localStorage.removeItem('rememberMe')
-    sessionStorage.removeItem('token')
-    sessionStorage.removeItem('tempToken')
-    
-    delete api.defaults.headers.common['Authorization']
-    
-    setToken(null)
-    setUser(null)
-    setIsAuthenticated(false)
-    setRememberMe(false)
-    resetLoginAttempts()
-    
-    if (sessionTimeout) clearTimeout(sessionTimeout)
-    
-    // Optional: Show logout message
-    if (message) {
-      console.log('Logout message:', message)
-    }
-  }
+  }, [clearAuthState])
+
+  useEffect(() => {
+    logoutRef.current = logout
+  }, [logout])
 
   // ========== CHECK IF TOKEN IS EXPIRING SOON ==========
   const isTokenExpiringSoon = () => {
-    const currentToken = localStorage.getItem('token') || sessionStorage.getItem('token')
+    const currentToken = getStoredToken()
     if (!currentToken) return false
     
     try {
@@ -334,24 +406,23 @@ export const AuthProvider = ({ children }) => {
   }, [isAuthenticated])
 
   // ========== FETCH USER ==========
-  const fetchUser = async () => {
+  const fetchUser = useCallback(async () => {
     try {
       const response = await api.get('/auth/me')
       setUser(response.data.user || response.data)
       setIsAuthenticated(true)
+      isAuthenticatedRef.current = true
     } catch (error) {
       console.error('Failed to fetch user:', error)
-      // Only clear auth state, don't necessarily logout completely on a simple fail
-      // but logout is safer
-      logout('Session expired. Please login again.')
+      clearAuthState('Session expired. Please login again.')
     } finally {
       setLoading(false)
     }
-  }
+  }, [clearAuthState])
 
   // ========== RESTORE SESSION ON PAGE LOAD ==========
   useEffect(() => {
-    const storedToken = localStorage.getItem('token') || sessionStorage.getItem('token')
+    const storedToken = getStoredToken()
     const remembered = localStorage.getItem('rememberMe') === 'true'
     
     if (storedToken) {
@@ -362,7 +433,7 @@ export const AuthProvider = ({ children }) => {
     } else {
       setLoading(false)
     }
-  }, [])
+  }, [fetchUser])
 
   // ========== ROLE CHECK HELPERS ==========
   const hasRole = (roles) => {
