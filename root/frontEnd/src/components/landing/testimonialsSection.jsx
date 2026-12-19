@@ -1,4 +1,5 @@
 import React from 'react'
+import { Star, Quote, Trophy, Users, MessageSquare } from 'lucide-react'
 
 const testimonials = [
   {
@@ -204,8 +205,8 @@ const TestimonialsSection = () => {
               borderRadius: '50px',
               marginBottom: '1rem'
             }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#667eea' }}>
-                ⭐ Trusted by Thousands
+              <span style={{ fontSize: '0.85rem', fontWeight: '600', color: '#667eea', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <Star size={14} fill="currentColor" /> Trusted by Thousands
               </span>
             </div>
             <h2 style={{
@@ -257,8 +258,10 @@ const TestimonialsSection = () => {
                   {[...Array(5)].map((_, i) => (
                     <span key={i} className="star" style={{
                       color: i < testimonial.rating ? '#fbbf24' : '#e2e8f0',
-                      fontSize: '1rem'
-                    }}>★</span>
+                      display: 'inline-flex', alignItems: 'center'
+                    }}>
+                      <Star size={16} fill={i < testimonial.rating ? 'currentColor' : 'none'} />
+                    </span>
                   ))}
                 </div>
                 
@@ -303,12 +306,11 @@ const TestimonialsSection = () => {
                   position: 'absolute',
                   bottom: '12px',
                   right: '16px',
-                  fontSize: '2rem',
                   opacity: '0.08',
                   pointerEvents: 'none',
-                  fontFamily: 'serif'
+                  color: '#667eea'
                 }}>
-                  ❝
+                  <Quote size={28} />
                 </div>
               </div>
             ))}
@@ -331,17 +333,17 @@ const TestimonialsSection = () => {
               alignItems: 'center'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1.5rem' }}>🏆</span>
+                <Trophy size={22} color="#667eea" />
                 <span style={{ fontWeight: '600', color: '#475569' }}>4.9/5 Average Rating</span>
               </div>
               <div style={{ width: '1px', height: '30px', background: '#cbd5e1' }}></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1.5rem' }}>👥</span>
+                <Users size={22} color="#667eea" />
                 <span style={{ fontWeight: '600', color: '#475569' }}>5000+ Happy Users</span>
               </div>
               <div style={{ width: '1px', height: '30px', background: '#cbd5e1' }}></div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span style={{ fontSize: '1.5rem' }}>💬</span>
+                <MessageSquare size={22} color="#667eea" />
                 <span style={{ fontWeight: '600', color: '#475569' }}>Verified Reviews</span>
               </div>
             </div>
