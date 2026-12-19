@@ -114,7 +114,7 @@ const FuelLogForm = () => {
               onChange={handleChange}
               required
               step="0.01"
-              min="0"
+              min="0.01"
               placeholder="e.g., 50.00"
             />
           </div>
@@ -129,7 +129,7 @@ const FuelLogForm = () => {
               onChange={handleChange}
               required
               step="0.01"
-              min="0"
+              min="0.01"
               placeholder="e.g., 3500.00"
             />
           </div>
