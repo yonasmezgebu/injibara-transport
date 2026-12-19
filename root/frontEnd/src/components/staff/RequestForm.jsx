@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { ClipboardList } from 'lucide-react'
 import api from '../../services/api'
 
 const RequestForm = () => {
@@ -141,7 +142,7 @@ const RequestForm = () => {
         </div>
 
         <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
-          <strong>📋 Note:</strong> Your request will be reviewed by the Transport Manager.
+          <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginRight: '0.35rem' }}><ClipboardList size={15} /> Note:</strong> Your request will be reviewed by the Transport Manager.
           You will receive a notification when it is approved or rejected.
           Please submit requests at least 2 days in advance.
         </div>
