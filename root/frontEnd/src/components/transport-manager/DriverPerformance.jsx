@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Star } from 'lucide-react';
 import api from '../../services/api';
 
 const DriverPerformance = () => {
@@ -87,8 +88,8 @@ const DriverPerformance = () => {
                   <td>{row.trips}</td>
                   <td>{row.ratingCount}</td>
                   <td>
-                    <span aria-label={`Average Rating: ${row.avgRating} stars`} title={`${row.avgRating} stars`}>
-                      {row.avgRating}{row.avgRating !== '—' && '★'}
+                    <span aria-label={`Average Rating: ${row.avgRating} stars`} title={`${row.avgRating} stars`} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                      {row.avgRating}{row.avgRating !== '—' && <Star size={14} fill="#ff9800" color="#ff9800" />}
                       {row.avgRating !== '—' && <span className="sr-only">({row.avgRating} stars)</span>}
                     </span>
                   </td>
@@ -131,7 +132,11 @@ const DriverPerformance = () => {
                   <td>{fb.route}</td>
                   <td>{fb.driver_name || 'TBA'}</td>
                   <td style={{ color: '#ff9800', whiteSpace: 'nowrap' }}>
-                    {'★'.repeat(fb.rating)}{'☆'.repeat(5 - fb.rating)}
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                      {[...Array(5)].map((_, idx) => (
+                        <Star key={idx} size={14} fill={idx < fb.rating ? 'currentColor' : 'none'} color={idx < fb.rating ? '#ff9800' : '#cbd5e1'} />
+                      ))}
+                    </span>
                   </td>
                   <td>{fb.comment || '—'}</td>
                 </tr>
