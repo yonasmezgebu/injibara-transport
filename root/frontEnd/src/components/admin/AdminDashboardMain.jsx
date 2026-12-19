@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { BarChart3, RefreshCw, Users, Bus, Route } from 'lucide-react'
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
   PieChart, Pie, Cell,
@@ -38,13 +39,13 @@ const AdminDashboardMain = () => {
 
   return (
     <div className={styles.adminContainer}>
-      <div className={styles.cardHeader} style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div className={styles.cardHeader} style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#f8fafc', margin: 0 }}>📊 System Overview</h2>
-          <p style={{ color: '#94a3b8', margin: 0, marginTop: '0.2rem' }}>Real-time analytics and monitoring</p>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}><BarChart3 size={22} /> System Overview</h2>
+          <p style={{ color: '#475569', margin: 0, marginTop: '0.2rem' }}>Real-time analytics and monitoring</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <span style={{ fontSize: '0.85rem', color: '#64748b' }}>
+          <span style={{ fontSize: '0.85rem', color: '#475569' }}>
             Last updated: {lastRefreshed.toLocaleTimeString()}
           </span>
           <button 
@@ -64,13 +65,13 @@ const AdminDashboardMain = () => {
               opacity: loading ? 0.7 : 1
             }}
           >
-            {loading ? '↻ Refreshing...' : '↻ Refresh Data'}
+            <RefreshCw size={15} /> {loading ? 'Refreshing...' : 'Refresh Data'}
           </button>
         </div>
       </div>
 
       {error && (
-        <div style={{ padding: '1rem', background: 'rgba(239,68,68,0.1)', color: '#fca5a5', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '10px', marginBottom: '1.5rem' }}>
+        <div style={{ padding: '1rem', background: '#fef2f2', color: '#991b1b', border: '1px solid #fecaca', borderRadius: '10px', marginBottom: '1.5rem', fontWeight: 500 }}>
           {error}
         </div>
       )}
@@ -79,27 +80,27 @@ const AdminDashboardMain = () => {
         <>
           {/* Summary Cards */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1.5rem', marginBottom: '2rem' }}>
-            <div style={{ background: '#1e293b', padding: '1.5rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ width: 50, height: 50, borderRadius: '50%', background: 'rgba(56,189,248,0.1)', color: '#38bdf8', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>👥</div>
+            <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ width: 50, height: 50, borderRadius: '50%', background: '#e0f2fe', color: '#0284c7', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Users size={24} /></div>
               <div>
-                <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Active Users</p>
-                <h3 style={{ margin: 0, color: '#f8fafc', fontSize: '1.8rem' }}>{stats.summary.total_users}</h3>
+                <p style={{ margin: 0, color: '#475569', fontSize: '0.85rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Active Users</p>
+                <h3 style={{ margin: 0, color: '#0f172a', fontSize: '1.8rem' }}>{stats.summary.total_users}</h3>
               </div>
             </div>
 
-            <div style={{ background: '#1e293b', padding: '1.5rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ width: 50, height: 50, borderRadius: '50%', background: 'rgba(16,185,129,0.1)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>🚌</div>
+            <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ width: 50, height: 50, borderRadius: '50%', background: '#dcfce7', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Bus size={24} /></div>
               <div>
-                <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Active Vehicles</p>
-                <h3 style={{ margin: 0, color: '#f8fafc', fontSize: '1.8rem' }}>{stats.summary.total_vehicles}</h3>
+                <p style={{ margin: 0, color: '#475569', fontSize: '0.85rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Active Vehicles</p>
+                <h3 style={{ margin: 0, color: '#0f172a', fontSize: '1.8rem' }}>{stats.summary.total_vehicles}</h3>
               </div>
             </div>
 
-            <div style={{ background: '#1e293b', padding: '1.5rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ width: 50, height: 50, borderRadius: '50%', background: 'rgba(245,158,11,0.1)', color: '#f59e0b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem' }}>🛣️</div>
+            <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.06)', display: 'flex', alignItems: 'center', gap: '1rem' }}>
+              <div style={{ width: 50, height: 50, borderRadius: '50%', background: '#fef3c7', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Route size={24} /></div>
               <div>
-                <p style={{ margin: 0, color: '#94a3b8', fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Trips Logged</p>
-                <h3 style={{ margin: 0, color: '#f8fafc', fontSize: '1.8rem' }}>{stats.summary.total_trips}</h3>
+                <p style={{ margin: 0, color: '#475569', fontSize: '0.85rem', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Total Trips Logged</p>
+                <h3 style={{ margin: 0, color: '#0f172a', fontSize: '1.8rem' }}>{stats.summary.total_trips}</h3>
               </div>
             </div>
           </div>
@@ -108,8 +109,8 @@ const AdminDashboardMain = () => {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))', gap: '1.5rem' }}>
             
             {/* Pie Chart: Roles */}
-            <div style={{ background: '#1e293b', padding: '1.5rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <h3 style={{ margin: 0, marginBottom: '1.5rem', color: '#f8fafc', fontSize: '1.1rem' }}>User Distribution by Role</h3>
+            <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+              <h3 style={{ margin: 0, marginBottom: '1.5rem', color: '#0f172a', fontSize: '1.1rem' }}>User Distribution by Role</h3>
               <div style={{ height: 300 }}>
                 {stats.rolesDistribution && stats.rolesDistribution.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
@@ -128,14 +129,14 @@ const AdminDashboardMain = () => {
                         ))}
                       </Pie>
                       <Tooltip 
-                        contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#f8fafc' }}
-                        itemStyle={{ color: '#f8fafc' }}
+                        contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', color: '#0f172a', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                        itemStyle={{ color: '#0f172a' }}
                       />
-                      <Legend wrapperStyle={{ paddingTop: '20px' }} />
+                      <Legend wrapperStyle={{ paddingTop: '20px', color: '#334155' }} />
                     </PieChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                  <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: '#475569' }}>
                     No role data available
                   </div>
                 )}
@@ -143,25 +144,25 @@ const AdminDashboardMain = () => {
             </div>
 
             {/* Bar Chart: Trips over time */}
-            <div style={{ background: '#1e293b', padding: '1.5rem', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.05)' }}>
-              <h3 style={{ margin: 0, marginBottom: '1.5rem', color: '#f8fafc', fontSize: '1.1rem' }}>Trips Volume (Last 7 Days)</h3>
+            <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.06)' }}>
+              <h3 style={{ margin: 0, marginBottom: '1.5rem', color: '#0f172a', fontSize: '1.1rem' }}>Trips Volume (Last 7 Days)</h3>
               <div style={{ height: 300 }}>
                 {stats.tripsData && stats.tripsData.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={stats.tripsData}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
-                      <XAxis dataKey="name" stroke="#64748b" tick={{ fill: '#64748b' }} axisLine={false} tickLine={false} />
-                      <YAxis stroke="#64748b" tick={{ fill: '#64748b' }} axisLine={false} tickLine={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" vertical={false} />
+                      <XAxis dataKey="name" stroke="#475569" tick={{ fill: '#475569' }} axisLine={false} tickLine={false} />
+                      <YAxis stroke="#475569" tick={{ fill: '#475569' }} axisLine={false} tickLine={false} />
                       <Tooltip 
-                        cursor={{ fill: 'rgba(255,255,255,0.02)' }}
-                        contentStyle={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: '#f8fafc' }}
-                        itemStyle={{ color: '#38bdf8' }}
+                        cursor={{ fill: 'rgba(15,23,42,0.04)' }}
+                        contentStyle={{ background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '8px', color: '#0f172a', boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}
+                        itemStyle={{ color: '#0284c7' }}
                       />
-                      <Bar dataKey="trips" name="Trips" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="trips" name="Trips" fill="#0284c7" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: '#64748b' }}>
+                  <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: '#475569' }}>
                     No trip data available
                   </div>
                 )}
