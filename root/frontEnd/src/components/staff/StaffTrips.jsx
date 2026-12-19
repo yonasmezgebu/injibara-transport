@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import { Star } from 'lucide-react'
 import api from '../../services/api'
 
 const formatDate = (value) => (value ? String(value).split('T')[0] : '—')
@@ -139,8 +140,8 @@ const StaffTrips = () => {
                 </td>
                 <td>
                   {trip.rating ? (
-                    <span aria-label={`Rating: ${trip.rating} stars`} title={`${trip.rating} stars`}>
-                      {trip.rating}★
+                    <span aria-label={`Rating: ${trip.rating} stars`} title={`${trip.rating} stars`} style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                      {trip.rating}<Star size={14} fill="#ff9800" color="#ff9800" />
                       <span className="sr-only">({trip.rating} stars)</span>
                     </span>
                   ) : (
