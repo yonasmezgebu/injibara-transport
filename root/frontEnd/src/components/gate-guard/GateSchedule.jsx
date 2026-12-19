@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { DoorOpen, Search, CheckCircle2, XCircle, ClipboardList, BarChart3, Pin, ChevronRight } from 'lucide-react'
 import api from '../../services/api'
 
 const GateSchedule = () => {
@@ -31,12 +32,12 @@ const GateSchedule = () => {
     try {
       const response = await api.post(`/gate/entry/${tripId}`)
       console.log('Entry response:', response.data)
-      alert(`✅ Entry recorded at ${new Date().toLocaleTimeString()}`)
+      alert(`Entry recorded at ${new Date().toLocaleTimeString()}`)
       fetchSchedule()
     } catch (error) {
       console.error('Entry error:', error.response?.data)
       const errorMsg = error.response?.data?.error || 'Failed to record entry'
-      alert(`❌ ${errorMsg}`)
+      alert(errorMsg)
     } finally {
       setActionLoading(false)
     }
@@ -47,12 +48,12 @@ const GateSchedule = () => {
     try {
       const response = await api.post(`/gate/exit/${tripId}`)
       console.log('Exit response:', response.data)
-      alert(`✅ Exit recorded at ${new Date().toLocaleTimeString()}`)
+      alert(`Exit recorded at ${new Date().toLocaleTimeString()}`)
       fetchSchedule()
     } catch (error) {
       console.error('Exit error:', error.response?.data)
       const errorMsg = error.response?.data?.error || 'Failed to record exit'
-      alert(`❌ ${errorMsg}`)
+      alert(errorMsg)
     } finally {
       setActionLoading(false)
     }
@@ -109,7 +110,7 @@ const GateSchedule = () => {
     <div>
       <div className="card">
         <div className="card-header">
-          <h2>🚪 Gate Guard Dashboard</h2>
+          <h2 style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}><DoorOpen size={22} /> Gate Guard Dashboard</h2>
           <p>{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
         </div>
       </div>
@@ -117,7 +118,7 @@ const GateSchedule = () => {
       {/* Vehicle Verification Section */}
       <div className="card">
         <div className="card-header">
-          <h3>🔍 Quick Vehicle Verification</h3>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}><Search size={18} /> Quick Vehicle Verification</h3>
         </div>
         <div className="filters">
           <input
@@ -137,7 +138,7 @@ const GateSchedule = () => {
           <div className={`alert ${verificationResult.verified ? 'alert-success' : 'alert-danger'}`} style={{ marginTop: '1rem' }}>
             {verificationResult.verified ? (
               <div>
-                <strong>✅ Vehicle Verified</strong>
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><CheckCircle2 size={16} /> Vehicle Verified</strong>
                 <p><strong>Registration:</strong> {verificationResult.vehicle?.registration_number}</p>
                 <p><strong>Route:</strong> {verificationResult.vehicle?.route}</p>
                 <p><strong>Departure:</strong> {verificationResult.vehicle?.trip_time}</p>
@@ -145,7 +146,7 @@ const GateSchedule = () => {
               </div>
             ) : (
               <div>
-                <strong>❌ Verification Failed</strong>
+                <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}><XCircle size={16} /> Verification Failed</strong>
                 <p>{verificationResult.message || verificationResult.error || 'Vehicle not authorized for today'}</p>
                 {verificationResult.vehicle && (
                   <p><strong>Vehicle:</strong> {verificationResult.vehicle.registration_number} — {verificationResult.vehicle.model}</p>
@@ -159,7 +160,7 @@ const GateSchedule = () => {
       {/* Today's Schedule Table */}
       <div className="card">
         <div className="card-header">
-          <h3>📋 Today's Vehicle Schedule</h3>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}><ClipboardList size={18} /> Today's Vehicle Schedule</h3>
           <p>Total Trips: {schedule.length}</p>
         </div>
 
@@ -196,16 +197,18 @@ const GateSchedule = () => {
                       onClick={() => recordEntry(trip.trip_id)}
                       disabled={actionLoading || !canRecordEntry(trip.status)}
                       title={!canRecordEntry(trip.status) ? 'Entry can only be recorded for Scheduled or Delayed trips' : ''}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                     >
-                      🚪 Record Entry
+                      <DoorOpen size={14} /> Record Entry
                     </button>
                     <button 
                       className="btn btn-sm btn-success" 
                       onClick={() => recordExit(trip.trip_id)}
                       disabled={actionLoading || !canRecordExit(trip.status)}
                       title={!canRecordExit(trip.status) ? 'Exit can only be recorded for In Progress or Delayed trips' : ''}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}
                     >
-                      🚪 Record Exit
+                      <DoorOpen size={14} /> Record Exit
                     </button>
                   </div>
                 </td>
@@ -226,7 +229,7 @@ const GateSchedule = () => {
       {/* Quick Stats */}
       <div className="grid">
         <div className="card">
-          <h3>📊 Today's Statistics</h3>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}><BarChart3 size={18} /> Today's Statistics</h3>
           <p><strong>Scheduled:</strong> {schedule.filter(t => t.status === 'scheduled').length}</p>
           <p><strong>In Progress:</strong> {schedule.filter(t => t.status === 'in_progress').length}</p>
           <p><strong>Completed:</strong> {schedule.filter(t => t.status === 'completed').length}</p>
@@ -234,13 +237,13 @@ const GateSchedule = () => {
         </div>
 
         <div className="card">
-          <h3>📌 Gate Guard Instructions</h3>
-          <ul style={{ marginLeft: '1rem', lineHeight: '1.8' }}>
-            <li>🔹 Verify vehicle registration number before allowing exit</li>
-            <li>🔹 Record entry when vehicle leaves campus (only for Scheduled trips)</li>
-            <li>🔹 Record exit when vehicle returns to campus (only for In Progress trips)</li>
-            <li>🔹 Use Quick Verification to check vehicle authorization</li>
-            <li>🔹 Report any unauthorized vehicles immediately</li>
+          <h3 style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}><Pin size={18} /> Gate Guard Instructions</h3>
+          <ul style={{ listStyle: 'none', paddingLeft: 0, lineHeight: '1.9' }}>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><ChevronRight size={14} color="#3b82f6" /> Verify vehicle registration number before allowing exit</li>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><ChevronRight size={14} color="#3b82f6" /> Record entry when vehicle leaves campus (only for Scheduled trips)</li>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><ChevronRight size={14} color="#3b82f6" /> Record exit when vehicle returns to campus (only for In Progress trips)</li>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><ChevronRight size={14} color="#3b82f6" /> Use Quick Verification to check vehicle authorization</li>
+            <li style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}><ChevronRight size={14} color="#3b82f6" /> Report any unauthorized vehicles immediately</li>
           </ul>
         </div>
       </div>
