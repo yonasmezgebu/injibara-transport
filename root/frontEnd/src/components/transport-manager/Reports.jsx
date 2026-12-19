@@ -159,7 +159,14 @@ const Reports = () => {
             </div>
             <div className="stat-card">
               <h4>Total Maintenance Cost</h4>
-              <p className="stat-number">ETB {financialReport.maintenance?.total_maintenance_cost?.toLocaleString() || 0}</p>
+              <p className="stat-number">
+                ETB {(
+                  financialReport.maintenance_total ??
+                  (Array.isArray(financialReport.maintenance)
+                    ? financialReport.maintenance.reduce((sum, item) => sum + Number(item.total_maintenance_cost || 0), 0)
+                    : Number(financialReport.maintenance?.total_maintenance_cost || 0))
+                ).toLocaleString()}
+              </p>
             </div>
             <div className="stat-card">
               <h4>Grand Total</h4>
