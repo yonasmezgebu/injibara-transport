@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import styles from '../../styles/ContactSection.module.css';
+import React, { useState, useEffect, useRef } from 'react'
+import api from '../../services/api'
+import styles from '../../styles/ContactSection.module.css'
 
 // Material Icons as inline SVGs for consistency
 const Icons = {
@@ -125,20 +126,12 @@ const ContactSection = () => {
     setLoading(true);
     setError('');
     try {
-      const res = await fetch('http://localhost:5000/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || 'Failed to send message');
-      }
+      await api.post('/contact', formData);
       setSubmitted(true);
       setFormData({ name: '', email: '', message: '' });
       setTimeout(() => setSubmitted(false), 4000);
     } catch (err) {
-      setError(err.message || 'Network error. Please try again.');
+      setError(err.response?.data?.error || err.message || 'Network error. Please try again.');
     } finally {
       setLoading(false);
     }
