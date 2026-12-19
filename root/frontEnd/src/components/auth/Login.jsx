@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useGoogleLogin } from '@react-oauth/google'
+import { Check } from 'lucide-react'
 import axios from 'axios'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
@@ -207,8 +208,7 @@ const Login = () => {
           margin-bottom: 0.75rem;
         }
 
-        .lp-features li::before {
-          content: '✓';
+        .lp-feature-check {
           display: inline-flex;
           align-items: center;
           justify-content: center;
@@ -216,8 +216,6 @@ const Login = () => {
           height: 20px;
           background: rgba(255,255,255,0.2);
           border-radius: 50%;
-          font-size: 11px;
-          font-weight: 700;
           flex-shrink: 0;
         }
 
@@ -512,10 +510,10 @@ const Login = () => {
           </p>
 
           <ul className="lp-features">
-            <li>Smart route planning & scheduling</li>
-            <li>Real-time vehicle tracking</li>
-            <li>Automated trip management</li>
-            <li>Staff & fleet administration</li>
+            <li><span className="lp-feature-check"><Check size={12} strokeWidth={3} /></span>Smart route planning & scheduling</li>
+            <li><span className="lp-feature-check"><Check size={12} strokeWidth={3} /></span>Real-time vehicle tracking</li>
+            <li><span className="lp-feature-check"><Check size={12} strokeWidth={3} /></span>Automated trip management</li>
+            <li><span className="lp-feature-check"><Check size={12} strokeWidth={3} /></span>Staff & fleet administration</li>
           </ul>
 
           {/* Subtle car watermark */}
