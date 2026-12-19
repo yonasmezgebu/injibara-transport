@@ -264,7 +264,7 @@ const DocumentUpload = () => {
                       )}
                     </td>
                     <td style={{ padding: '12px' }}>
-                      <a href={`http://localhost:5000${doc.file_path}`} target="_blank" rel="noreferrer" className="btn btn-outline" style={{ padding: '4px 8px', fontSize: '0.85rem' }}>
+                      <a href={`${api.defaults.baseURL.replace(/\/api\/?$/, '')}${doc.file_path}`} target="_blank" rel="noreferrer" className="btn btn-outline" style={{ padding: '4px 8px', fontSize: '0.85rem' }}>
                         View
                       </a>
                     </td>
