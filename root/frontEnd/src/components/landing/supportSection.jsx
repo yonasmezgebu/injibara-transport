@@ -1,4 +1,5 @@
 import React from 'react'
+import { BookOpen, MessageSquare, Mail, Phone } from 'lucide-react'
 import styles from './LandingPage.module.css'
 
 const SupportSection = () => {
@@ -17,22 +18,22 @@ const SupportSection = () => {
           textAlign: 'center'
         }}>
           <div style={{ padding: '2rem', background: 'white', borderRadius: '16px' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>📖</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: '#2563eb' }}><BookOpen size={36} /></div>
             <h3>Knowledge Base</h3>
             <p style={{ color: '#6b7280', marginTop: '0.5rem' }}>Browse articles and guides</p>
           </div>
           <div style={{ padding: '2rem', background: 'white', borderRadius: '16px' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>💬</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: '#2563eb' }}><MessageSquare size={36} /></div>
             <h3>Live Chat</h3>
             <p style={{ color: '#6b7280', marginTop: '0.5rem' }}>Chat with support team</p>
           </div>
           <div style={{ padding: '2rem', background: 'white', borderRadius: '16px' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>📧</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: '#2563eb' }}><Mail size={36} /></div>
             <h3>Email Support</h3>
             <p style={{ color: '#6b7280', marginTop: '0.5rem' }}>support@injibara.edu.et</p>
           </div>
           <div style={{ padding: '2rem', background: 'white', borderRadius: '16px' }}>
-            <div style={{ fontSize: '2.5rem', marginBottom: '1rem' }}>📞</div>
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1rem', color: '#2563eb' }}><Phone size={36} /></div>
             <h3>Hotline</h3>
             <p style={{ color: '#6b7280', marginTop: '0.5rem' }}>+251 912 345 678 (24/7)</p>
           </div>
