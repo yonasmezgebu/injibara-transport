@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Star, ArrowLeft } from 'lucide-react'
 import api from '../../services/api'
 
 const formatDate = (value) => {
@@ -7,9 +8,18 @@ const formatDate = (value) => {
   return String(value).split('T')[0]
 }
 
+const getErrorMessage = (err, fallback) => {
+  const data = err?.response?.data
+  if (typeof data?.error === 'string' && data.error.trim()) return data.error
+  if (typeof data?.error?.message === 'string' && data.error.message.trim()) return data.error.message
+  if (typeof data?.message === 'string' && data.message.trim()) return data.message
+  if (!err?.response) return 'Cannot reach server. Please make sure the backend is running on http://localhost:5000.'
+  return fallback
+}
+
 const StudentFeedback = () => {
   const navigate = useNavigate()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const tripIdParam = searchParams.get('tripId')
 
   const [loading, setLoading] = useState(false)
@@ -27,8 +37,8 @@ const StudentFeedback = () => {
   const [hoverRating, setHoverRating] = useState(0)
   const [comment, setComment] = useState('')
 
-  const loadData = useCallback(async () => {
-    setPageLoading(true)
+  const loadData = useCallback(async ({ silent = false, applyTripParam = false } = {}) => {
+    if (!silent) setPageLoading(true)
     try {
       const [feedbackRes, tripsRes] = await Promise.all([
         api.get('/feedback/my'),
@@ -38,10 +48,10 @@ const StudentFeedback = () => {
       const tripsList = Array.isArray(tripsRes.data) ? tripsRes.data : []
       setMyFeedback(feedbackList)
       setCompletedTrips(tripsList)
-      setError('')
+      if (!silent) setError('')
 
       // If URL has ?tripId=, pre-fill form for editing (if already rated) or new feedback
-      if (tripIdParam) {
+      if (applyTripParam && tripIdParam) {
         const existing = feedbackList.find(f => String(f.trip_id) === String(tripIdParam))
         setSelectedTripId(String(tripIdParam))
         if (existing) {
@@ -56,24 +66,24 @@ const StudentFeedback = () => {
       }
     } catch (err) {
       console.error('Failed to load student feedback data:', err)
-      setError(err.response?.data?.error || 'Failed to load feedback data')
+      if (!silent) setError(getErrorMessage(err, 'Failed to load feedback data'))
     } finally {
-      setPageLoading(false)
+      if (!silent) setPageLoading(false)
     }
   }, [tripIdParam])
 
   useEffect(() => {
-    loadData()
+    loadData({ silent: false, applyTripParam: true })
   }, [loadData])
 
-  const resetForm = () => {
+  const resetForm = (clearUrl = false) => {
     setSelectedTripId('')
     setEditingFeedbackId(null)
     setRating(0)
     setHoverRating(0)
     setComment('')
-    if (tripIdParam) {
-      setSearchParams({})
+    if (clearUrl && tripIdParam) {
+      window.history.replaceState({}, '', window.location.pathname)
     }
   }
 
@@ -117,15 +127,16 @@ const StudentFeedback = () => {
     setSuccess('')
     try {
       await api.delete(`/feedback/${feedbackId}`)
+      setMyFeedback(prev => prev.filter(f => f.feedback_id !== feedbackId))
       setSuccess('Feedback deleted. You can submit a new rating and comment for this trip anytime.')
       if (editingFeedbackId === feedbackId) {
         setEditingFeedbackId(null)
         setRating(0)
         setComment('')
       }
-      await loadData()
+      await loadData({ silent: true, applyTripParam: false })
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to delete feedback')
+      setError(getErrorMessage(err, 'Failed to delete feedback'))
     }
   }
 
@@ -145,30 +156,35 @@ const StudentFeedback = () => {
     setSuccess('')
 
     try {
+      let savedFeedback = null
       if (editingFeedbackId) {
-        await api.put(`/feedback/${editingFeedbackId}`, {
+        const res = await api.put(`/feedback/${editingFeedbackId}`, {
           rating,
           comment
         })
+        savedFeedback = res.data?.feedback || null
+        if (savedFeedback) {
+          setMyFeedback(prev => prev.map(f => f.feedback_id === savedFeedback.feedback_id ? savedFeedback : f))
+        }
         setSuccess('Your feedback has been updated!')
       } else {
-        await api.post('/feedback', {
+        const res = await api.post('/feedback', {
           trip_id: Number(selectedTripId),
           rating,
           comment
         })
+        savedFeedback = res.data?.feedback || null
+        if (savedFeedback) {
+          setMyFeedback(prev => [savedFeedback, ...prev.filter(f => f.feedback_id !== savedFeedback.feedback_id)])
+        }
         setSuccess('Thank you! Your feedback has been saved and is shown below.')
       }
-      // Refresh list and reset selection cleanly so user sees their saved comment right away
-      const [feedbackRes, tripsRes] = await Promise.all([
-        api.get('/feedback/my'),
-        api.get('/trips?status=completed')
-      ])
-      setMyFeedback(Array.isArray(feedbackRes.data) ? feedbackRes.data : [])
-      setCompletedTrips(Array.isArray(tripsRes.data) ? tripsRes.data : [])
-      resetForm()
+      resetForm(true)
+      // Silently sync latest lists without unmounting the page or wiping the success message
+      await loadData({ silent: true, applyTripParam: false })
     } catch (err) {
-      setError(err.response?.data?.error || 'Failed to save feedback')
+      console.error('Save feedback error:', err)
+      setError(getErrorMessage(err, 'Failed to save feedback'))
     } finally {
       setLoading(false)
     }
@@ -189,14 +205,15 @@ const StudentFeedback = () => {
           style={{
             background: 'none',
             border: 'none',
-            fontSize: '2rem',
             cursor: 'pointer',
-            color: (hoverRating || rating) >= i ? '#ff9800' : '#ddd',
+            color: (hoverRating || rating) >= i ? '#ff9800' : '#cbd5e1',
             transition: 'color 0.2s',
-            padding: '0 0.25rem'
+            display: 'inline-flex',
+            alignItems: 'center',
+            padding: '0 0.2rem'
           }}
         >
-          ★
+          <Star size={28} fill={(hoverRating || rating) >= i ? 'currentColor' : 'none'} />
         </button>
       )
     }
@@ -237,8 +254,8 @@ const StudentFeedback = () => {
                 : 'Share your experience for any completed trip. You can view, edit, or delete your comments anytime.'}
             </p>
           </div>
-          <button className="btn btn-outline" onClick={() => navigate('/student-schedule')}>
-            ← Back to Schedule
+          <button className="btn btn-outline" onClick={() => navigate('/student-schedule')} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+            <ArrowLeft size={16} /> Back to Schedule
           </button>
         </div>
 
@@ -269,7 +286,7 @@ const StudentFeedback = () => {
                 <optgroup label="Already Rated (select to edit)">
                   {myFeedback.map(f => (
                     <option key={`rated-${f.feedback_id}`} value={f.trip_id}>
-                      {formatDate(f.trip_date)} — {f.route} (Rated {f.rating}★)
+                      {formatDate(f.trip_date)} — {f.route} (Rated {f.rating}/5)
                     </option>
                   ))}
                 </optgroup>
@@ -369,8 +386,10 @@ const StudentFeedback = () => {
                     <td>{feedback.route}</td>
                     <td>{feedback.driver_name || 'TBA'}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <span style={{ color: '#ff9800', fontSize: '1.05rem' }}>
-                        {'★'.repeat(feedback.rating)}{'☆'.repeat(5 - feedback.rating)}
+                      <span style={{ color: '#ff9800', display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
+                        {[...Array(5)].map((_, idx) => (
+                          <Star key={idx} size={15} fill={idx < feedback.rating ? 'currentColor' : 'none'} color={idx < feedback.rating ? '#ff9800' : '#cbd5e1'} />
+                        ))}
                       </span>
                     </td>
                     <td style={{ maxWidth: '300px', wordBreak: 'break-word' }}>
