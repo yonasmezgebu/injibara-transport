@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { Mail, ChevronDown } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import api from '../../services/api'
 
@@ -162,7 +163,7 @@ const Navbar = () => {
                 transition: 'all 0.2s',
               }}
             >
-              ✉
+              <Mail size={16} />
               {unreadCount > 0 && (
                 <span style={{
                   position: 'absolute',
@@ -326,7 +327,7 @@ const Navbar = () => {
             <span className="nav-link-label" style={{ maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {user?.full_name || 'User'}
             </span>
-            <span style={{ fontSize: '0.65rem', color: '#64748b' }}>▼</span>
+            <span style={{ color: '#64748b', display: 'inline-flex', alignItems: 'center' }}><ChevronDown size={14} /></span>
           </button>
 
           {dropdownOpen && (
