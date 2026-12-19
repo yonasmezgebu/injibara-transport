@@ -1,11 +1,11 @@
 import React, { useEffect } from 'react'
-import Header from './Header'
-import HeroSection from './HeroSection'
+import Header from './header'
+import HeroSection from './heroSection'
 import TransportManagerProfile from './TransportManagerProfile'
 import FleetOfficerProfile from './FleetOfficerProfile'
 import ImageSlider from './ImageSlider' 
-import TestimonialsSection from './TestimonialsSection'
-import Footer from './Footer'
+import TestimonialsSection from './testimonialsSection'
+import Footer from './footer'
 import styles from '../../styles/LandingPage.module.css'
 
 const LandingPage = () => {
