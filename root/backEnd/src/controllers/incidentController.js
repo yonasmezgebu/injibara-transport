@@ -34,11 +34,20 @@ const submitIncident = async (req, res) => {
     try {
         const { id } = req.params;
         
-        await pool.query(`
+        const [driver] = await pool.query('SELECT driver_id FROM drivers WHERE user_id = ?', [req.user.user_id]);
+        if (driver.length === 0) {
+            return res.status(400).json({ error: 'Driver profile not found' });
+        }
+
+        const [result] = await pool.query(`
             UPDATE incident_reports 
             SET status = 'submitted', submitted_at = NOW()
-            WHERE incident_id = ?
-        `, [id]);
+            WHERE incident_id = ? AND driver_id = ?
+        `, [id, driver[0].driver_id]);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({ error: 'Incident report not found' });
+        }
         
         res.json({ message: 'Incident report submitted' });
     } catch (error) {
@@ -49,24 +58,31 @@ const submitIncident = async (req, res) => {
 const getIncidents = async (req, res) => {
     try {
         let query = `
-            SELECT i.*, u.full_name as driver_name, t.route as trip_route,
+            SELECT i.*, DATE_FORMAT(i.incident_date, '%Y-%m-%d') as incident_date,
+                   u.full_name as driver_name, t.route as trip_route,
                    (SELECT COUNT(*) FROM incident_photos WHERE incident_id = i.incident_id) as photo_count
             FROM incident_reports i
             JOIN drivers d ON i.driver_id = d.driver_id
             JOIN users u ON d.user_id = u.user_id
             LEFT JOIN trips t ON i.trip_id = t.trip_id
         `;
+        const params = [];
         
         if (req.user.role_name === 'driver') {
             const [driver] = await pool.query('SELECT driver_id FROM drivers WHERE user_id = ?', [req.user.user_id]);
-            query += ` WHERE i.driver_id = ${driver[0].driver_id}`;
+            if (driver.length === 0) {
+                return res.json([]);
+            }
+            query += ` WHERE i.driver_id = ?`;
+            params.push(driver[0].driver_id);
         }
         
-        query += ` ORDER BY i.incident_date DESC, i.incident_time DESC`;
+        query += ` ORDER BY i.incident_date DESC, i.incident_time DESC, i.incident_id DESC`;
         
-        const [incidents] = await pool.query(query);
+        const [incidents] = await pool.query(query, params);
         res.json(incidents);
     } catch (error) {
+        console.error('getIncidents error:', error);
         res.status(500).json({ error: 'Failed to fetch incidents' });
     }
 };
