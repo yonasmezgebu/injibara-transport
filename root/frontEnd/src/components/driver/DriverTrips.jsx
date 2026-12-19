@@ -30,6 +30,11 @@ const DriverTrips = () => {
             trip.trip_id === data.trip_id ? { ...trip, current_location: data.current_location } : trip
           ));
         }
+        if (data.type === 'trip_update' && data.trip) {
+          setTrips(prevTrips => prevTrips.map(trip =>
+            trip.trip_id === data.trip.trip_id ? { ...trip, ...data.trip } : trip
+          ));
+        }
       } catch (err) {
         console.error('SSE parsing error', err);
       }
@@ -51,7 +56,7 @@ const DriverTrips = () => {
 
   const fetchHours = async () => {
     try {
-      const response = await api.get('/drivers/1/hours')
+      const response = await api.get('/drivers/me/hours')
       setHours(response.data)
     } catch (error) {
       console.error('Failed to fetch hours:', error)
@@ -117,7 +122,7 @@ const DriverTrips = () => {
           <div className="progress-bar">
             <div 
               className="progress-fill" 
-              style={{ width: `${(hours.weekly_hours / hours.max_hours) * 100}%` }}
+              style={{ width: `${Math.min(100, (hours.weekly_hours / (hours.max_hours || 48)) * 100)}%` }}
             ></div>
           </div>
           {hours.weekly_hours >= hours.max_hours * 0.8 && (
@@ -153,7 +158,7 @@ const DriverTrips = () => {
           <tbody>
             {trips.map((trip) => (
               <tr key={trip.trip_id}>
-                <td>{trip.trip_date}</td>
+                <td>{trip.trip_date ? String(trip.trip_date).split('T')[0] : '—'}</td>
                 <td>{trip.trip_time}</td>
                 <td>{trip.route}</td>
                 <td>{trip.registration_number || 'Not assigned'}</td>
@@ -260,6 +265,13 @@ const DriverTrips = () => {
                 </td>
               </tr>
             ))}
+            {trips.length === 0 && (
+              <tr>
+                <td colSpan="8" style={{ textAlign: 'center', padding: '1.5rem', color: '#64748b' }}>
+                  No trips assigned yet
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
       </div>
