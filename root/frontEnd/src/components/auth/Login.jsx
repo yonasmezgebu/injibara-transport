@@ -1,28 +1,44 @@
-import React, { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import React, { useState, useEffect } from 'react'
+import { useNavigate, Link, useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { useGoogleLogin } from '@react-oauth/google'
 import axios from 'axios'
 
-const API_URL = import.meta.env.VITE_API_URL
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 const Login = () => {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [rememberMe, setRememberMe] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
+  const [infoMessage, setInfoMessage] = useState('')
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const { login, loginWithToken } = useAuth()
+  const { login, loginWithToken, isAuthenticated, loading: authLoading } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+
+  useEffect(() => {
+    if (location.state?.message) {
+      setInfoMessage(location.state.message)
+    }
+  }, [location.state])
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [authLoading, isAuthenticated, navigate])
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
+    setInfoMessage('')
     setLoading(true)
-    const result = await login(email, password)
+    const result = await login(email.trim(), password, rememberMe)
     if (result.success) {
-      navigate('/dashboard')
+      navigate('/dashboard', { replace: true })
     } else {
       setError(result.error || 'Login failed. Please check your credentials.')
     }
@@ -33,13 +49,14 @@ const Login = () => {
     onSuccess: async (tokenResponse) => {
       setGoogleLoading(true)
       setError('')
+      setInfoMessage('')
       try {
         const res = await axios.post(`${API_URL}/auth/google`, {
           access_token: tokenResponse.access_token,
         })
         if (res.data.success) {
           loginWithToken(res.data.token, res.data.user)
-          navigate('/dashboard')
+          navigate('/dashboard', { replace: true })
         } else {
           setError(res.data.error || 'Google login failed.')
         }
@@ -512,7 +529,8 @@ const Login = () => {
           <h2 className="lp-form-title">Sign in</h2>
           <p className="lp-form-sub">Welcome back — enter your credentials to continue.</p>
 
-          {/* Error message */}
+          {/* Info / Error message */}
+          {infoMessage && <div className="lp-alert" style={{ background: '#ecfdf5', borderColor: '#a7f3d0', color: '#065f46' }}>{infoMessage}</div>}
           {error && <div className="lp-alert">{error}</div>}
 
           {/* Login form */}
@@ -558,7 +576,12 @@ const Login = () => {
             {/* Remember / Forgot */}
             <div className="lp-row">
               <label className="lp-check">
-                <input type="checkbox" id="remember-me" />
+                <input
+                  type="checkbox"
+                  id="remember-me"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                />
                 Remember me
               </label>
               <Link to="/reset-password" className="lp-forgot">Forgot password?</Link>
