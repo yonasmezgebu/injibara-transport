@@ -9,6 +9,7 @@ const IncidentForm = () => {
   const [success, setSuccess] = useState('')
   const [trips, setTrips] = useState([])
   const [photos, setPhotos] = useState([])
+  const [myIncidents, setMyIncidents] = useState([])
   
   const [formData, setFormData] = useState({
     type: '',
@@ -22,7 +23,28 @@ const IncidentForm = () => {
 
   useEffect(() => {
     fetchMyTrips()
+    fetchMyIncidents()
   }, [])
+
+  const fetchMyIncidents = async () => {
+    try {
+      const response = await api.get('/incidents')
+      setMyIncidents(Array.isArray(response.data) ? response.data : [])
+    } catch (error) {
+      console.error('Failed to fetch incidents:', error)
+    }
+  }
+
+  const submitDraftIncident = async (incidentId) => {
+    try {
+      await api.put(`/incidents/${incidentId}/submit`)
+      setSuccess('Incident report submitted successfully!')
+      fetchMyIncidents()
+      setTimeout(() => setSuccess(''), 3000)
+    } catch (error) {
+      setError(error.response?.data?.error || 'Failed to submit draft incident')
+    }
+  }
 
   const fetchMyTrips = async () => {
     try {
@@ -79,9 +101,18 @@ const IncidentForm = () => {
       }
 
       setSuccess('Incident report saved successfully!')
-      setTimeout(() => {
-        navigate('/my-trips')
-      }, 2000)
+      setPhotos([])
+      setFormData({
+        type: '',
+        location: '',
+        incident_date: new Date().toISOString().split('T')[0],
+        incident_time: '',
+        description: '',
+        trip_id: '',
+        status: 'draft'
+      })
+      fetchMyIncidents()
+      setTimeout(() => setSuccess(''), 3000)
     } catch (error) {
       setError(error.response?.data?.error || 'Failed to save incident report')
     } finally {
@@ -252,6 +283,54 @@ const IncidentForm = () => {
         <strong>⚠️ Important:</strong> Incident reports must be submitted within 24 hours of the incident.
         Once submitted, reports cannot be edited.
       </div>
+
+      {myIncidents.length > 0 && (
+        <div style={{ marginTop: '2rem' }}>
+          <h3 style={{ marginBottom: '0.75rem' }}>My Incident Reports ({myIncidents.length})</h3>
+          <div style={{ overflowX: 'auto' }}>
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Location</th>
+                  <th>Trip</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {myIncidents.map((inc) => (
+                  <tr key={inc.incident_id}>
+                    <td>{inc.incident_date ? String(inc.incident_date).split('T')[0] : '—'}</td>
+                    <td>{inc.incident_time}</td>
+                    <td style={{ textTransform: 'capitalize' }}>{String(inc.type).replace('_', ' ')}</td>
+                    <td>{inc.location}</td>
+                    <td>{inc.trip_route || '—'}</td>
+                    <td>
+                      <span className={`badge ${inc.status === 'submitted' ? 'badge-success' : 'badge-warning'}`}>
+                        {inc.status}
+                      </span>
+                    </td>
+                    <td>
+                      {inc.status === 'draft' && (
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-primary"
+                          onClick={() => submitDraftIncident(inc.incident_id)}
+                        >
+                          Submit Final
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
