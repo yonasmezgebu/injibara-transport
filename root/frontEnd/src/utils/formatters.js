@@ -127,12 +127,11 @@ export const formatFileSize = (bytes) => {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i]
 }
 
-// Rating Formatter (Stars)
+// Rating Formatter
 export const formatRatingStars = (rating) => {
-  const fullStars = '★'.repeat(Math.floor(rating))
-  const halfStar = rating % 1 >= 0.5 ? '½' : ''
-  const emptyStars = '☆'.repeat(5 - Math.ceil(rating))
-  return `${fullStars}${halfStar}${emptyStars}`
+  const value = Number(rating)
+  if (Number.isNaN(value)) return '0 / 5'
+  return `${value.toFixed(value % 1 === 0 ? 0 : 1)} / 5`
 }
 
 // Address Formatter
