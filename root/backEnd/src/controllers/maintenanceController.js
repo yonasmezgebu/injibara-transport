@@ -23,7 +23,9 @@ const recordMaintenance = async (req, res) => {
 const getUpcomingMaintenance = async (req, res) => {
     try {
         const [maintenance] = await pool.query(`
-            SELECT m.*, v.registration_number, v.model, v.current_mileage,
+            SELECT m.*, DATE_FORMAT(m.maintenance_date, '%Y-%m-%d') as maintenance_date,
+                   DATE_FORMAT(m.next_due_date, '%Y-%m-%d') as next_due_date,
+                   v.registration_number, v.model, v.current_mileage,
                    u1.full_name as creator_name,
                    u2.full_name as approver_name
             FROM maintenance_records m
@@ -67,11 +69,11 @@ const getMaintenanceReport = async (req, res) => {
             SELECT v.registration_number,
                    COUNT(*) as maintenance_count,
                    SUM(m.cost_etb) as total_cost,
-                   m.type as most_common_type
+                   MAX(m.type) as most_common_type
             FROM maintenance_records m
             JOIN vehicles v ON m.vehicle_id = v.vehicle_id
             WHERE m.maintenance_date BETWEEN ? AND ?
-            GROUP BY v.vehicle_id
+            GROUP BY v.vehicle_id, v.registration_number
         `, [start_date, end_date]);
         
         const [summary] = await pool.query(`
@@ -87,7 +89,7 @@ const getMaintenanceReport = async (req, res) => {
             LIMIT 1
         `, [start_date, end_date]);
         
-        res.json({ report, summary: summary[0] });
+        res.json({ report, summary: summary[0] || { total_maintenance: 0, total_cost: 0 } });
     } catch (error) {
         res.status(500).json({ error: 'Failed to generate maintenance report' });
     }
@@ -96,12 +98,20 @@ const getMaintenanceReport = async (req, res) => {
 const completeMaintenance = async (req, res) => {
     try {
         const { id } = req.params;
+        const [records] = await pool.query('SELECT maintenance_id, vehicle_id FROM maintenance_records WHERE maintenance_id = ?', [id]);
+        if (records.length === 0) {
+            return res.status(404).json({ error: 'Maintenance record not found' });
+        }
         
-        await pool.query('UPDATE maintenance_records SET status = ? WHERE maintenance_id = ?', ['completed', id]);
-        await pool.query('UPDATE vehicles SET status = ? WHERE vehicle_id = (SELECT vehicle_id FROM maintenance_records WHERE maintenance_id = ?)', ['active', id]);
+        await pool.query('UPDATE vehicles SET status = ? WHERE vehicle_id = ?', ['active', records[0].vehicle_id]);
+        await pool.query(`
+            INSERT INTO audit_logs (user_id, action, entity_type, entity_id, ip_address)
+            VALUES (?, 'COMPLETE_MAINTENANCE', 'maintenance_record', ?, ?)
+        `, [req.user.user_id, id, req.ip]);
         
         res.json({ message: 'Maintenance completed' });
     } catch (error) {
+        console.error('completeMaintenance error:', error);
         res.status(500).json({ error: 'Failed to complete maintenance' });
     }
 };
