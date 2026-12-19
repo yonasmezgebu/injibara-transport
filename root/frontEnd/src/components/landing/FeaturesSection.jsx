@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { Sparkles, ArrowRight } from 'lucide-react';
 import styles from '../../styles/FeaturesSection.module.css';
 
 // Real image imports (high-quality professional images)
@@ -173,7 +174,7 @@ const FeaturesSection = () => {
           </p>
           <div className={styles.titleDecoration}>
             <div className={styles.decorationLine}></div>
-            <div className={styles.decorationIcon}>✦</div>
+            <div className={styles.decorationIcon} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={16} /></div>
             <div className={styles.decorationLine}></div>
           </div>
         </div>
@@ -215,7 +216,7 @@ const FeaturesSection = () => {
                         <span className={styles.statValue}>{feature.stat}</span>
                         <span className={styles.statLabel}>{feature.statLabel}</span>
                       </div>
-                      <div className={styles.statArrow}>→</div>
+                      <div className={styles.statArrow} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><ArrowRight size={18} /></div>
                     </div>
                   </div>
                 </div>
@@ -226,7 +227,7 @@ const FeaturesSection = () => {
                 <div className={styles.featureSeparator}>
                   <div className={styles.separatorLine}></div>
                   <div className={styles.separatorIcon}>
-                    <span>✦</span>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Sparkles size={14} /></span>
                   </div>
                   <div className={styles.separatorLine}></div>
                 </div>
