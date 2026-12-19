@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
+import { Trophy, Briefcase, Calendar, Bus, Users, ChevronUp, ChevronDown, Check, Mail, Link2, Smartphone } from 'lucide-react'
 import styles from '../../styles/TransportManagerProfile.module.css'
 
 // Import manager image (replace with your actual image path)
@@ -85,7 +86,7 @@ const TransportManagerProfile = () => {
               <div className={styles.imageBorder}></div>
             </div>
             <div className={styles.experienceBadge}>
-              <span className={styles.badgeIcon}>🏆</span>
+              <span className={styles.badgeIcon} style={{ display: 'inline-flex', alignItems: 'center' }}><Trophy size={15} /></span>
               <span className={styles.badgeText}>Award Winner 2023</span>
             </div>
           </div>
@@ -93,7 +94,7 @@ const TransportManagerProfile = () => {
           {/* Content Section */}
           <div className={styles.contentSection}>
             <div className={styles.badge}>
-              <span className={styles.badgeIcon}>👨‍💼</span>
+              <span className={styles.badgeIcon} style={{ display: 'inline-flex', alignItems: 'center' }}><Briefcase size={15} /></span>
               <span>Leadership & Management</span>
               <div className={styles.badgePulse}></div>
             </div>
@@ -110,19 +111,19 @@ const TransportManagerProfile = () => {
             {/* Stats Grid */}
             <div className={styles.statsGrid}>
               <div className={styles.statCard}>
-                <div className={styles.statIcon}>📅</div>
+                <div className={styles.statIcon} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Calendar size={24} /></div>
                 <div className={`${styles.statNumber} ${styles.statNumber1}`}>8+</div>
                 <div className={styles.statLabel}>Years Experience</div>
                 <div className={styles.statProgress}></div>
               </div>
               <div className={styles.statCard}>
-                <div className={styles.statIcon}>🚌</div>
+                <div className={styles.statIcon} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Bus size={24} /></div>
                 <div className={`${styles.statNumber} ${styles.statNumber2}`}>25+</div>
                 <div className={styles.statLabel}>Fleet Vehicles</div>
                 <div className={styles.statProgress}></div>
               </div>
               <div className={styles.statCard}>
-                <div className={styles.statIcon}>👥</div>
+                <div className={styles.statIcon} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Users size={24} /></div>
                 <div className={`${styles.statNumber} ${styles.statNumber3}`}>5,000+</div>
                 <div className={styles.statLabel}>Daily Commuters</div>
                 <div className={styles.statProgress}></div>
@@ -135,8 +136,8 @@ const TransportManagerProfile = () => {
               className={styles.bioButton}
             >
               <span>{showBio ? 'Hide Biography' : 'Read Biography'}</span>
-              <span className={`${styles.buttonArrow} ${showBio ? styles.arrowRotated : ''}`}>
-                {showBio ? '▲' : '▼'}
+              <span className={`${styles.buttonArrow} ${showBio ? styles.arrowRotated : ''}`} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                {showBio ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
               </span>
             </button>
 
@@ -158,13 +159,13 @@ const TransportManagerProfile = () => {
                     
                     <div className={styles.achievementsSection}>
                       <h4 className={styles.achievementsTitle}>
-                        <span className={styles.trophyIcon}>🏆</span>
+                        <span className={styles.trophyIcon} style={{ display: 'inline-flex', alignItems: 'center' }}><Trophy size={18} /></span>
                         Key Achievements
                       </h4>
                       <div className={styles.achievementsGrid}>
                         {achievements.map((achievement, index) => (
                           <div key={index} className={styles.achievementItem}>
-                            <span className={styles.checkIcon}>✓</span>
+                            <span className={styles.checkIcon} style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}><Check size={14} strokeWidth={2.5} /></span>
                             <span>{achievement}</span>
                           </div>
                         ))}
@@ -188,14 +189,14 @@ const TransportManagerProfile = () => {
             {/* Contact Section */}
             <div className={styles.contactSection}>
               <button className={styles.contactButton}>
-                <span>📧</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center' }}><Mail size={16} /></span>
                 <span>Schedule Meeting</span>
               </button>
               <div className={styles.socialLinks}>
-                <a href="#" className={styles.socialLink}>🔗</a>
-                <a href="#" className={styles.socialLink}>💼</a>
-                <a href="#" className={styles.socialLink}>📱</a>
-                <a href="#" className={styles.socialLink}>✉️</a>
+                <a href="#" className={styles.socialLink} aria-label="Website"><Link2 size={18} /></a>
+                <a href="#" className={styles.socialLink} aria-label="LinkedIn"><Briefcase size={18} /></a>
+                <a href="#" className={styles.socialLink} aria-label="Phone"><Smartphone size={18} /></a>
+                <a href="#" className={styles.socialLink} aria-label="Email"><Mail size={18} /></a>
               </div>
             </div>
           </div>
