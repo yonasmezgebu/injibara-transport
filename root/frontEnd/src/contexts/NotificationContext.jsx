@@ -13,7 +13,12 @@ export const NotificationProvider = ({ children }) => {
   const { isAuthenticated } = useAuth()
 
   const fetchNotifications = useCallback(async () => {
-    if (!isAuthenticated) return
+    if (!isAuthenticated) {
+      setNotifications([])
+      setUnreadCount(0)
+      setShowNotifications(false)
+      return
+    }
     
     try {
       const response = await api.get('/notifications')
