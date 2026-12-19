@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { AlertTriangle, XCircle } from 'lucide-react'
 import api from '../../services/api'
 import LocationHistoryModal from '../common/LocationHistoryModal'
 
@@ -127,12 +128,12 @@ const DriverTrips = () => {
           </div>
           {hours.weekly_hours >= hours.max_hours * 0.8 && (
             <div className="alert alert-warning">
-              ⚠️ Warning: You are approaching your weekly hour limit
+            <AlertTriangle size={16} style={{ verticalAlign: 'middle', marginRight: '6px' }} /> Warning: You are approaching your weekly hour limit
             </div>
           )}
           {hours.weekly_hours >= hours.max_hours && (
             <div className="alert alert-danger">
-              ❌ You have reached your maximum weekly hours. Cannot accept more trips.
+            <XCircle size={16} style={{ verticalAlign: 'middle', marginRight: '6px' }} /> You have reached your maximum weekly hours. Cannot accept more trips.
             </div>
           )}
         </div>
