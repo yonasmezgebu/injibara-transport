@@ -89,8 +89,10 @@ const TripList = () => {
 
   useEffect(() => {
     fetchTrips()
+  }, [filter])
 
-    // Real-time location updates via SSE
+  useEffect(() => {
+    // Real-time location & trip updates via SSE (opened once)
     const url = api.defaults.baseURL + '/trips/live-updates';
     const eventSource = new EventSource(url);
     
@@ -102,8 +104,7 @@ const TripList = () => {
             trip.trip_id === data.trip_id ? { ...trip, current_location: data.current_location } : trip
           ));
         }
-        // ✅ Real-time trip update — reflects edits from manager immediately
-        if (data.type === 'trip_update') {
+        if (data.type === 'trip_update' && data.trip) {
           setTrips(prevTrips => prevTrips.map(trip =>
             trip.trip_id === data.trip.trip_id ? { ...trip, ...data.trip } : trip
           ));
@@ -114,7 +115,7 @@ const TripList = () => {
     };
 
     return () => eventSource.close();
-  }, [filter])
+  }, [])
 
   const fetchTrips = async () => {
     try {
@@ -197,7 +198,7 @@ const TripList = () => {
           <tbody>
             {trips.map((trip) => (
               <tr key={trip.trip_id}>
-                <td>{trip.trip_date}</td>
+                <td>{trip.trip_date ? String(trip.trip_date).split('T')[0] : '—'}</td>
                 <td>{trip.trip_time}</td>
                 <td>{trip.route}</td>
                 <td>{trip.driver_name || 'Not assigned'}</td>
