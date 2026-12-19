@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Home, Mail, Link as LinkIcon, Shield, Send, ArrowUp } from 'lucide-react'
+import { Home, Mail, Link as LinkIcon, Shield, Send, ArrowUp, Check } from 'lucide-react'
 import styles from '../../styles/Footer.module.css'
 
 const Footer = () => {
@@ -123,8 +123,9 @@ const Footer = () => {
             </form>
 
             {subscribed && (
-              <div className={styles.successMessage}>
-                ✓ Thanks for subscribing!
+              <div className={styles.successMessage} style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Check size={16} strokeWidth={2.5} />
+                <span>Thanks for subscribing!</span>
               </div>
             )}
 
