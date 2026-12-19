@@ -1,6 +1,6 @@
 const pool = require('../config/database');
 const bcrypt = require('bcrypt');
-const { generateToken, verifyToken, blacklistToken } = require('../config/jwt');
+const { generateToken, verifyToken, blacklistToken, isTokenBlacklisted } = require('../config/jwt');
 const { sendResetPasswordEmail, sendTwoFactorCode } = require('../config/mail');
 const crypto = require('crypto');
 const { OAuth2Client } = require('google-auth-library');
@@ -12,7 +12,9 @@ const login = async (req, res) => {
     try {
         const { email, password } = req.body;
         
-        if (!email || !password) {
+        const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
+        
+        if (!normalizedEmail || !password) {
             return res.status(400).json({ error: 'Email and password required' });
         }
         
@@ -20,8 +22,8 @@ const login = async (req, res) => {
             `SELECT u.*, r.role_name 
              FROM users u 
              JOIN roles r ON u.role_id = r.role_id 
-             WHERE u.email = ? AND u.is_active = 1`,
-            [email]
+             WHERE LOWER(u.email) = ? AND u.is_active = 1`,
+            [normalizedEmail]
         );
         
         if (users.length === 0) {
@@ -83,18 +85,25 @@ const getCurrentUser = async (req, res) => {
 // ========== LOGOUT ==========
 const logout = async (req, res) => {
     try {
-        const token = req.headers.authorization?.split(' ')[1];
+        const token = req.token || req.headers.authorization?.split(' ')[1];
         if (token) {
             blacklistToken(token);
         }
         
-        await pool.execute(
-            'INSERT INTO audit_logs (user_id, action, ip_address) VALUES (?, ?, ?)',
-            [req.user.user_id, 'LOGOUT', req.ip]
-        );
+        if (req.user?.user_id) {
+            try {
+                await pool.execute(
+                    'INSERT INTO audit_logs (user_id, action, ip_address) VALUES (?, ?, ?)',
+                    [req.user.user_id, 'LOGOUT', req.ip]
+                );
+            } catch (auditError) {
+                console.error('Logout audit log error:', auditError);
+            }
+        }
         
-        res.json({ message: 'Logged out successfully' });
+        res.json({ success: true, message: 'Logged out successfully' });
     } catch (error) {
+        console.error('Logout error:', error);
         res.status(500).json({ error: 'Logout failed' });
     }
 };
@@ -149,6 +158,10 @@ const refreshToken = async (req, res) => {
         }
         
         const oldToken = authHeader.split(' ')[1];
+        if (isTokenBlacklisted(oldToken)) {
+            return res.status(401).json({ error: 'Token has been invalidated' });
+        }
+        
         const { valid, decoded } = verifyToken(oldToken);
         
         if (!valid) {
