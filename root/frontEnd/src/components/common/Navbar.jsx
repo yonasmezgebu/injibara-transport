@@ -96,8 +96,9 @@ const Navbar = () => {
   }, [])
 
   const handleLogout = async () => {
+    setDropdownOpen(false)
     await logout()
-    navigate('/')
+    navigate('/', { replace: true })
   }
 
   const handleOpenMessages = () => {
