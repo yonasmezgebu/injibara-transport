@@ -164,6 +164,100 @@ const getVehicleDocuments = async (req, res) => {
     }
 };
 
+// Auto-create vehicle_reports table if not exists
+const initVehicleReportsTable = async () => {
+    await pool.query(`
+        CREATE TABLE IF NOT EXISTS vehicle_reports (
+            report_id INT PRIMARY KEY AUTO_INCREMENT,
+            vehicle_id INT NOT NULL,
+            trip_id INT NULL,
+            reported_by INT NOT NULL,
+            report_type ENUM('pre_trip', 'post_trip', 'issue') NOT NULL,
+            issue_type VARCHAR(100) NULL,
+            description TEXT NOT NULL,
+            urgency ENUM('low', 'medium', 'high') DEFAULT 'medium',
+            status ENUM('open', 'reviewed', 'resolved') DEFAULT 'open',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (vehicle_id) REFERENCES vehicles(vehicle_id) ON DELETE CASCADE,
+            FOREIGN KEY (trip_id) REFERENCES trips(trip_id) ON DELETE SET NULL,
+            FOREIGN KEY (reported_by) REFERENCES users(user_id) ON DELETE CASCADE
+        )
+    `);
+};
+initVehicleReportsTable().catch((err) => console.error('initVehicleReportsTable error:', err));
+
+const submitVehicleReport = async (req, res) => {
+    try {
+        const { vehicle_id, trip_id, report_type, issue_type, description, urgency } = req.body;
+
+        if (!vehicle_id || !report_type || !description || !String(description).trim()) {
+            return res.status(400).json({ error: 'Vehicle, report type, and description are required' });
+        }
+        if (!['pre_trip', 'post_trip', 'issue'].includes(report_type)) {
+            return res.status(400).json({ error: 'Invalid report type' });
+        }
+        if (report_type === 'issue' && !issue_type) {
+            return res.status(400).json({ error: 'Issue type is required when reporting an issue' });
+        }
+
+        const [vehicles] = await pool.query('SELECT vehicle_id FROM vehicles WHERE vehicle_id = ?', [vehicle_id]);
+        if (vehicles.length === 0) {
+            return res.status(404).json({ error: 'Vehicle not found' });
+        }
+
+        const safeUrgency = ['low', 'medium', 'high'].includes(urgency) ? urgency : 'medium';
+
+        const [result] = await pool.query(`
+            INSERT INTO vehicle_reports (vehicle_id, trip_id, reported_by, report_type, issue_type, description, urgency)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        `, [
+            vehicle_id,
+            trip_id || null,
+            req.user.user_id,
+            report_type,
+            report_type === 'issue' ? issue_type : null,
+            String(description).trim(),
+            safeUrgency
+        ]);
+
+        await pool.query(`
+            INSERT INTO audit_logs (user_id, action, entity_type, entity_id, new_value, ip_address)
+            VALUES (?, 'SUBMIT_VEHICLE_REPORT', 'vehicle_report', ?, ?, ?)
+        `, [req.user.user_id, result.insertId, JSON.stringify({ vehicle_id, report_type, urgency: safeUrgency }), req.ip]);
+
+        res.status(201).json({ message: 'Vehicle report submitted successfully', report_id: result.insertId });
+    } catch (error) {
+        console.error('submitVehicleReport error:', error);
+        res.status(500).json({ error: 'Failed to submit vehicle report' });
+    }
+};
+
+const getVehicleReports = async (req, res) => {
+    try {
+        let query = `
+            SELECT vr.*, v.registration_number, v.model,
+                   u.full_name as reported_by_name,
+                   t.route as trip_route, DATE_FORMAT(t.trip_date, '%Y-%m-%d') as trip_date
+            FROM vehicle_reports vr
+            JOIN vehicles v ON vr.vehicle_id = v.vehicle_id
+            JOIN users u ON vr.reported_by = u.user_id
+            LEFT JOIN trips t ON vr.trip_id = t.trip_id
+        `;
+        const params = [];
+        if (req.user.role_name === 'driver') {
+            query += ' WHERE vr.reported_by = ?';
+            params.push(req.user.user_id);
+        }
+        query += ' ORDER BY vr.created_at DESC, vr.report_id DESC';
+
+        const [reports] = await pool.query(query, params);
+        res.json(reports);
+    } catch (error) {
+        console.error('getVehicleReports error:', error);
+        res.status(500).json({ error: 'Failed to fetch vehicle reports' });
+    }
+};
+
 module.exports = { 
     getAllVehicles, 
     getVehicleById, 
@@ -173,5 +267,7 @@ module.exports = {
     getVehicleMaintenance, 
     getVehicleFuelLogs,
     uploadVehicleDocument,
-    getVehicleDocuments
+    getVehicleDocuments,
+    submitVehicleReport,
+    getVehicleReports
 };
